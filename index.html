@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Un Detalle Para Ti — Cada Día</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        hazel: {
+                            deep: '#0b140e',
+                            forest: '#162419',
+                            coverTop: '#162617',
+                            coverBot: '#111d14',
+                            moss: '#5c8236',
+                            iris: '#8ab856',
+                            gold: '#d4af5a',
+                            amber: '#dfc16d',
+                            goldDark: '#b8923a',
+                            ivory: '#faf7f0',
+                            ink: '#18261b'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @keyframes heartbeatPulse {
+            0% { transform: scale(1); }
+            14% { transform: scale(1.14); }
+            28% { transform: scale(0.98); }
+            42% { transform: scale(1.09); }
+            70% { transform: scale(1); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes heartHaloExpand {
+            0% { transform: scale(0.84); opacity: 0.72; }
+            55% { transform: scale(1.24); opacity: 0.22; }
+            100% { transform: scale(1.36); opacity: 0; }
+        }
+
+        @keyframes bookFloat {
+            0%, 100% { transform: translateY(0px) rotateX(0.4deg); }
+            50% { transform: translateY(-6px) rotateX(-0.4deg); }
+        }
+
+        @keyframes coverSheenSweep {
+            0% { transform: translateX(-145%) skewX(-22deg); opacity: 0; }
+            20% { opacity: 0.45; }
+            55% { opacity: 0.18; }
+            100% { transform: translateX(185%) skewX(-22deg); opacity: 0; }
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        @keyframes floatBlob {
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.8; }
+            50% { transform: translate(10px, -15px) scale(1.05); opacity: 1; }
+        }
+
+        .cover-paper-texture {
+            background-color: #162617;
+            background-image: 
+                radial-gradient(rgba(212, 175, 90, 0.06) 1px, transparent 0),
+                repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0px, rgba(255, 255, 255, 0.012) 1px, transparent 1px, transparent 3px),
+                linear-gradient(145deg, #1a2d1c 0%, #162617 50%, #101c12 100%);
+            background-size: 16px 16px, 100% 3px, 100% 100%;
+        }
+
+        .ivory-paper-texture {
+            background-color: #faf7f0;
+            background-image: 
+                radial-gradient(rgba(92, 130, 54, 0.07) 1px, transparent 0),
+                linear-gradient(145deg, #fcfaf5 0%, #f5efe2 100%);
+            background-size: 16px 16px, 100% 100%;
+        }
+
+        .hazel-pill {
+            background: rgba(22, 36, 25, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(212, 175, 90, 0.24);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+        }
+
+        .book-stage {
+            perspective: 1600px;
+            width: 82vw;
+            max-width: 320px;
+            aspect-ratio: 3 / 4.35;
+            max-height: 58vh;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        @media (max-height: 700px) {
+            .book-stage { max-height: 50vh; }
+            .greeting-title { font-size: 1.5rem !important; }
+        }
+
+        .book-wrapper {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            border-radius: 14px 26px 26px 14px;
+            cursor: pointer;
+            animation: bookFloat 5.6s ease-in-out infinite;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .book-wrapper.is-open {
+            animation: none;
+            cursor: default;
+        }
+
+        .book-base {
+            position: absolute;
+            inset: 0;
+            border-radius: 14px 26px 26px 14px;
+            z-index: 10;
+            overflow: hidden;
+            pointer-events: none;
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.78),
+                0 0 0 1px rgba(212, 175, 90, 0.35);
+        }
+
+        .book-wrapper.is-open .book-base {
+            pointer-events: auto;
+        }
+
+        .book-base-crease {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(24, 34, 20, 0.24) 0%, rgba(24, 34, 20, 0.07) 5%, transparent 17%);
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        .page-cast-shadow {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(11, 20, 14, 0.48) 0%, rgba(11, 20, 14, 0.24) 45%, rgba(11, 20, 14, 0.08) 100%);
+            opacity: 0.9;
+            pointer-events: none;
+            z-index: 14;
+            transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .book-wrapper.is-open .page-cast-shadow {
+            opacity: 0;
+        }
+
+        .book-leaf-under {
+            position: absolute;
+            top: 3px; bottom: 3px; left: 2px; right: 4px;
+            border-radius: 12px 24px 24px 12px;
+            background: linear-gradient(90deg, #eae3d2 0%, #f5efe0 15%, #efe8d8 100%);
+            border-right: 1px solid rgba(184, 146, 58, 0.28);
+            transform-origin: left center;
+            transform: rotateY(0deg);
+            opacity: 0.95;
+            z-index: 18;
+            pointer-events: none;
+            box-shadow: 2px 0 8px rgba(24, 38, 27, 0.14);
+            transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.04s, opacity 0.28s ease 0.42s;
+        }
+
+        .book-wrapper.is-open .book-leaf-under {
+            transform: rotateY(-102deg);
+            opacity: 0;
+            transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.07s, opacity 0.28s ease 0.52s;
+        }
+
+        .book-cover-assembly {
+            position: absolute;
+            inset: 0;
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            transform: rotateY(0deg);
+            opacity: 1;
+            border-radius: 14px 26px 26px 14px;
+            z-index: 25;
+            will-change: transform, opacity;
+            transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease 0.02s;
+        }
+
+        .book-wrapper.is-open .book-cover-assembly {
+            transform: rotateY(-115deg);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease 0.55s;
+        }
+
+        .book-cover-front {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 14px 26px 26px 14px;
+            overflow: hidden;
+            box-shadow: 0 26px 52px -12px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(212, 175, 90, 0.3), inset 0 1px 1px rgba(223, 193, 109, 0.25);
+        }
+
+        .book-cover-back {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            transform: rotateY(180deg);
+            border-radius: 26px 14px 14px 26px;
+            background-color: #162617;
+            background-image: radial-gradient(rgba(212, 175, 90, 0.06) 1px, transparent 0), linear-gradient(135deg, #1a2d1c 0%, #101c12 100%);
+            background-size: 16px 16px, 100% 100%;
+            box-shadow: inset -14px 0 24px -10px rgba(0, 0, 0, 0.72);
+            border: 1px solid rgba(212, 175, 90, 0.22);
+        }
+
+        .book-spine {
+            position: absolute;
+            top: 0; bottom: 0; left: 0;
+            width: 16px;
+            background: linear-gradient(90deg, rgba(8, 15, 10, 0.78) 0%, rgba(212, 175, 90, 0.24) 38%, rgba(17, 29, 20, 0.52) 72%, rgba(8, 15, 10, 0.72) 100%);
+            border-radius: 14px 0 0 14px;
+            z-index: 30;
+            pointer-events: none;
+        }
+
+        .cover-sheen-bar {
+            position: absolute;
+            top: -20%; bottom: -20%; left: 0;
+            width: 48%;
+            background: linear-gradient(90deg, transparent 0%, rgba(245, 226, 168, 0.06) 35%, rgba(245, 226, 168, 0.22) 50%, rgba(165, 194, 97, 0.08) 65%, transparent 100%);
+            pointer-events: none;
+            z-index: 8;
+            animation: coverSheenSweep 7.2s ease-in-out infinite;
+        }
+
+        .book-wrapper:hover .cover-sheen-bar,
+        .book-wrapper:active .cover-sheen-bar {
+            animation: coverSheenSweep 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .heart-halo-ring {
+            position: absolute;
+            width: 11rem; height: 11rem;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(165, 194, 97, 0.28) 0%, rgba(220, 177, 78, 0.12) 50%, transparent 72%);
+            animation: floatBlob 4.2s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        .heart-pulse-wave {
+            position: absolute;
+            width: 7.5rem; height: 7.5rem;
+            border-radius: 9999px;
+            border: 1px solid rgba(245, 226, 168, 0.55);
+            box-shadow: 0 0 18px rgba(165, 194, 97, 0.25);
+            animation: heartHaloExpand 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+            pointer-events: none;
+        }
+
+        .hazel-iris-heart-badge {
+            position: absolute;
+            width: 5.5rem; height: 5.2rem;
+            display: flex; align-items: center; justify-content: center;
+            transform-origin: center center;
+            animation: heartbeatPulse 2.2s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
+            filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 18px rgba(165, 194, 97, 0.45));
+            transition: filter 0.35s ease;
+        }
+
+        .book-wrapper:hover .hazel-iris-heart-badge,
+        .book-wrapper:active .hazel-iris-heart-badge {
+            filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 28px rgba(245, 226, 168, 0.65));
+        }
+
+        .hazel-gold-foil {
+            background: linear-gradient(120deg, #b8923a 0%, #dfc16d 30%, #8ab856 55%, #dfc16d 78%, #b8923a 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmer 6s linear infinite;
+        }
+
+        .quote-reveal {
+            opacity: 0.35;
+            transform: translateY(6px);
+            transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .book-wrapper.is-open .quote-reveal {
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 0.65s ease 0.28s, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.28s;
+        }
+
+        #particles-canvas {
+            position: fixed; inset: 0;
+            pointer-events: none;
+            z-index: 40;
+        }
+
+        /* Scrollbar personalizada para la lista de favoritos */
+        #favs-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        #favs-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        #favs-list::-webkit-scrollbar-thumb {
+            background: rgba(212, 175, 90, 0.3);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="h-[100dvh] w-full flex flex-col justify-between select-none bg-hazel-deep overflow-hidden relative">
+
+    <canvas id="particles-canvas"></canvas>
+
+    <!-- Fondo animado -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="absolute -top-24 -left-20 w-80 h-80 rounded-full blur-3xl" style="background: rgba(118, 158, 72, 0.22); animation: floatBlob 9s ease-in-out infinite;"></div>
+        <div class="absolute top-1/2 -right-24 w-80 h-80 rounded-full blur-3xl" style="background: rgba(212, 175, 85, 0.16); animation: floatBlob 7.5s ease-in-out infinite; animation-delay: -3.5s;"></div>
+        <div class="absolute -bottom-24 left-1/4 w-72 h-72 rounded-full blur-3xl" style="background: rgba(118, 158, 72, 0.16); animation: floatBlob 11s ease-in-out infinite;"></div>
+    </div>
+
+    <!-- CABECERA CON BOTÓN DE FAVORITOS -->
+    <header class="relative z-10 w-full max-w-md mx-auto px-5 pt-4 pb-1 flex items-center justify-between shrink-0">
+        <!-- Espaciador para centrar la píldora -->
+        <div class="w-8"></div>
+        
+        <div class="hazel-pill px-4 py-1.5 rounded-full flex items-center gap-2 text-[11px] font-medium tracking-wide text-[#ede6d6]">
+            <span class="w-2 h-2 rounded-full bg-hazel-iris animate-pulse shadow-[0_0_8px_#8ab856]"></span>
+            <span id="header-day-badge">Cargando...</span>
+        </div>
+
+        <!-- Botón para abrir lista de favoritos -->
+        <button id="open-favs-btn" type="button" class="w-8 h-8 rounded-full hazel-pill flex items-center justify-center text-hazel-gold hover:scale-110 active:scale-95 transition-all" aria-label="Ver favoritos">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+        </button>
+    </header>
+
+    <!-- CONTENIDO CENTRAL -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 w-full max-w-md mx-auto min-h-0 gap-3">
+        
+        <section class="text-center shrink-0">
+            <div id="celestial-icon-container" class="inline-flex items-center justify-center w-10 h-10 rounded-2xl hazel-pill mb-2 text-hazel-amber"></div>
+            <h1 id="greeting-text" class="greeting-title font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[#f7f3e8]">Buenas noches</h1>
+            <p id="current-date" class="mt-1 text-[10px] sm:text-xs font-medium uppercase tracking-[0.2em] text-hazel-gold/90">Cargando fecha...</p>
+        </section>
+
+        <section class="w-full flex flex-col items-center justify-center shrink-0 py-1">
+            <div class="book-stage">
+                <div id="book-card" class="book-wrapper" role="button" tabindex="0" aria-label="Abrir tarjeta del día">
+                    
+                    <div class="book-base ivory-paper-texture p-4 sm:p-5 flex flex-col justify-between">
+                        <div class="book-base-crease"></div>
+                        <div class="page-cast-shadow"></div>
+
+                        <div class="relative z-20 flex items-center justify-between border-b border-hazel-moss/20 pb-2">
+                            <span id="inside-day-badge" class="text-[10px] font-semibold uppercase tracking-[0.18em] text-hazel-moss">
+                                Cargando...
+                            </span>
+                            <svg class="w-4 h-4 text-hazel-moss" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                            </svg>
+                        </div>
+
+                        <div class="relative z-20 my-auto py-1 flex flex-col items-center text-center quote-reveal">
+                            <svg class="w-5 h-5 text-hazel-goldDark/45 mb-1.5" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z"/>
+                            </svg>
+                            <blockquote id="daily-quote" class="font-serif italic text-[15px] sm:text-[16px] leading-snug text-hazel-ink px-1"></blockquote>
+                            <div class="w-10 h-[1px] bg-gradient-to-r from-transparent via-hazel-goldDark/60 to-transparent my-2"></div>
+                            <p id="daily-subnote" class="text-[11px] font-medium tracking-wide text-hazel-moss"></p>
+                        </div>
+
+                        <div class="relative z-20 pt-2 border-t border-hazel-moss/20 flex items-center justify-between gap-2">
+                            <button id="close-book-btn" type="button" class="inline-flex items-center gap-1 text-[11px] font-medium text-hazel-ink/75 hover:text-hazel-ink transition-colors py-1 px-2 rounded-lg hover:bg-hazel-moss/10 active:scale-95">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path></svg>
+                                <span>Cerrar</span>
+                            </button>
+                            <div class="flex items-center gap-1">
+                                <button id="fav-btn" type="button" aria-label="Marcar como favorita" class="p-1.5 rounded-full text-hazel-ink/50 hover:text-hazel-moss transition-all active:scale-90">
+                                    <svg id="fav-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                                    </svg>
+                                </button>
+                                <button id="copy-btn" type="button" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-full bg-hazel-moss/15 text-hazel-ink hover:bg-hazel-moss/25 border border-hazel-moss/25 transition-all active:scale-95">
+                                    <svg class="w-3 h-3 text-hazel-moss" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                    <span id="copy-btn-text">Copiar</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="book-leaf-under"></div>
+
+                    <div class="book-cover-assembly">
+                        <div class="book-spine"></div>
+                        <div class="book-cover-front cover-paper-texture flex flex-col items-center justify-between p-4 sm:p-5">
+                            
+                            <div class="cover-sheen-bar"></div>
+
+                            <div class="absolute inset-3 rounded-[10px_20px_20px_10px] border border-hazel-gold/45 pointer-events-none"></div>
+                            <div class="absolute inset-[15px] rounded-[8px_18px_18px_8px] border border-hazel-gold/20 pointer-events-none"></div>
+
+                            <div class="relative z-10 w-full flex flex-col items-center pt-1">
+                                <span class="text-[9px] font-semibold uppercase tracking-[0.28em] text-hazel-gold/85">Edición Diaria</span>
+                                <span id="cover-day-number" class="font-serif text-xs italic text-[#e5dec9] mt-0.5">Mensaje Nº 00</span>
+                                <div class="w-full flex items-center justify-center gap-2 mt-1.5 opacity-60">
+                                    <div class="h-[1px] w-10 bg-gradient-to-r from-transparent to-hazel-gold"></div>
+                                    <div class="w-1.5 h-1.5 rotate-45 border border-hazel-gold"></div>
+                                    <div class="h-[1px] w-10 bg-gradient-to-l from-transparent to-hazel-gold"></div>
+                                </div>
+                            </div>
+
+                            <div class="relative z-10 flex items-center justify-center my-auto w-44 h-44 sm:w-52 sm:h-52">
+                                <div class="heart-halo-ring"></div>
+                                <div class="heart-pulse-wave"></div>
+
+                                <svg class="w-full h-full drop-shadow-md relative z-10" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <defs>
+                                        <linearGradient id="hazelHeartGrad" x1="30" y1="30" x2="210" y2="210" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#8ab856"/>
+                                            <stop offset="50%" stop-color="#d4af5a"/>
+                                            <stop offset="100%" stop-color="#dfc16d"/>
+                                        </linearGradient>
+                                        <linearGradient id="hazelHeartFill" x1="120" y1="35" x2="120" y2="205" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#8ab856" stop-opacity="0.16"/>
+                                            <stop offset="100%" stop-color="#d4af5a" stop-opacity="0.06"/>
+                                        </linearGradient>
+                                    </defs>
+                                    <circle cx="120" cy="120" r="105" stroke="#d4af5a" stroke-width="0.7" stroke-dasharray="3 5" opacity="0.45"/>
+                                    <path d="M120 204C120 204 34 150.5 34 86.5C34 58.5 55.8 38 82.5 38C98.2 38 112.1 45.6 120 57.4C127.9 45.6 141.8 38 157.5 38C184.2 38 206 58.5 206 86.5C206 150.5 120 204 120 204Z" fill="url(#hazelHeartFill)" stroke="url(#hazelHeartGrad)" stroke-width="1.8"/>
+                                    <path d="M120 194C120 194 44 145 44 87.5C44 63.5 63 46 86 46C100 46 112.4 52.6 120 63C127.6 52.6 140 46 154 46C177 46 196 63.5 196 87.5C196 145 120 194 120 194Z" stroke="url(#hazelHeartGrad)" stroke-width="0.8" opacity="0.65"/>
+                                    <path d="M120 17L121.6 23.4L128 25L121.6 26.6L120 33L118.4 26.6L112 25L118.4 23.4L120 17Z" fill="#dfc16d" opacity="0.9"/>
+                                    <circle cx="48" cy="44" r="1.8" fill="#8ab856" opacity="0.75"/>
+                                    <circle cx="192" cy="44" r="1.8" fill="#dfc16d" opacity="0.75"/>
+                                </svg>
+
+                                <div class="hazel-iris-heart-badge">
+                                    <svg class="w-full h-full overflow-visible" viewBox="0 0 110 104" xmlns="http://www.w3.org/2000/svg">
+                                        <defs>
+                                            <radialGradient id="heartIrisHazelGrad" cx="50%" cy="46%" r="54%">
+                                                <stop offset="0%" stop-color="#fff4c7"/>
+                                                <stop offset="24%" stop-color="#f5e2a8"/>
+                                                <stop offset="48%" stop-color="#a5c261"/>
+                                                <stop offset="74%" stop-color="#3d5227"/>
+                                                <stop offset="100%" stop-color="#172110"/>
+                                            </radialGradient>
+                                            <clipPath id="centralHeartClip">
+                                                <path d="M55 95C55 95 10 66.5 10 35.5C10 19.5 22.5 9 37.5 9C45.5 9 51.5 12.8 55 18.5C58.5 12.8 64.5 9 72.5 9C87.5 9 100 19.5 100 35.5C100 66.5 55 95 55 95Z"/>
+                                            </clipPath>
+                                        </defs>
+                                        <path d="M55 95C55 95 10 66.5 10 35.5C10 19.5 22.5 9 37.5 9C45.5 9 51.5 12.8 55 18.5C58.5 12.8 64.5 9 72.5 9C87.5 9 100 19.5 100 35.5C100 66.5 55 95 55 95Z" fill="url(#heartIrisHazelGrad)" stroke="#f5e2a8" stroke-width="2.1"/>
+                                        <g clip-path="url(#centralHeartClip)">
+                                            <g stroke="#f5e2a8" stroke-width="0.7" opacity="0.52">
+                                                <line x1="55" y1="48" x2="55" y2="8"/><line x1="55" y1="48" x2="55" y2="96"/>
+                                                <line x1="55" y1="48" x2="10" y2="48"/><line x1="55" y1="48" x2="100" y2="48"/>
+                                                <line x1="55" y1="48" x2="20" y2="16"/><line x1="55" y1="48" x2="90" y2="16"/>
+                                                <line x1="55" y1="48" x2="22" y2="78"/><line x1="55" y1="48" x2="88" y2="78"/>
+                                            </g>
+                                            <circle cx="55" cy="48" r="26" fill="none" stroke="#f5e2a8" stroke-width="0.95" opacity="0.65"/>
+                                            <circle cx="55" cy="48" r="15" fill="none" stroke="#fff4c7" stroke-width="1.1" opacity="0.8"/>
+                                            <ellipse cx="38" cy="27" rx="6.5" ry="3.8" transform="rotate(-24 38 27)" fill="#ffffff" opacity="0.46"/>
+                                        </g>
+                                        <path d="M55 61C55 61 42 52.8 42 43.6C42 39.4 45.3 36.4 49.2 36.4C51.7 36.4 53.8 37.6 55 39.5C56.2 37.6 58.3 36.4 60.8 36.4C64.7 36.4 68 39.4 68 43.6C68 52.8 55 61 55 61Z" fill="#fbf8f0" stroke="#172110" stroke-width="0.95"/>
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <div class="relative z-10 flex flex-col items-center pb-1 text-center">
+                                <p class="font-serif italic text-sm sm:text-base hazel-gold-foil font-semibold">Para alguien muy especial</p>
+                                <div class="mt-1.5 inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-medium tracking-[0.14em] uppercase text-[#d8d0bc]/85 animate-pulse">
+                                    <span>Toca para abrir tu mensaje</span>
+                                    <svg class="w-3 h-3 text-hazel-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="book-cover-back flex items-center justify-center p-5">
+                            <div class="text-center opacity-50">
+                                <svg class="w-7 h-7 mx-auto text-hazel-gold mb-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                                </svg>
+                                <span class="font-serif italic text-[10px] tracking-widest text-hazel-gold/80">Ex Libris</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="relative z-10 w-full max-w-md mx-auto px-5 pb-4 pt-1 text-center shrink-0">
+        <p class="text-[9.5px] tracking-wide text-[#a8b3a6]/75">Un pensamiento nuevo cada día · Hecho pensando en ti</p>
+    </footer>
+
+    <!-- VENTANA MODAL DE FAVORITOS -->
+    <div id="favs-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300">
+        <div id="favs-panel" class="bg-hazel-deep border border-hazel-gold/30 rounded-2xl w-full max-w-sm max-h-[75vh] flex flex-col overflow-hidden shadow-[0_0_40px_rgba(0,0,0,0.8)] transform scale-95 translate-y-4 transition-all duration-300">
+            
+            <!-- Cabecera del modal -->
+            <div class="p-4 border-b border-hazel-gold/20 flex justify-between items-center bg-hazel-forest">
+                <h2 class="text-hazel-gold font-serif text-lg flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                    Mis Favoritos
+                </h2>
+                <button id="close-favs-btn" type="button" class="w-8 h-8 flex items-center justify-center rounded-full text-gray-400 hover:text-white hover:bg-white/10 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <!-- Lista de favoritos (scroll interno) -->
+            <div id="favs-list" class="p-4 overflow-y-auto flex-1 flex flex-col gap-3">
+                <!-- Se llena dinámicamente con JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIÓN -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+        <div class="hazel-pill px-4 py-2.5 rounded-full text-xs font-medium text-[#f7f3e8] shadow-xl flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-hazel-amber"></span>
+            <span id="toast-message">Copiada</span>
+        </div>
+    </div>
+
+    <script>
+        const QUOTES_LIBRARY = [
+            { text: "Hay personas que llegan sin hacer ruido, y sin darte cuenta se convierten en tu lugar favorito del día.", note: "Gracias por estar siempre." },
+            { text: "Si tuviera que elegir un momento de calma en medio del caos, siempre elegiría una conversación contigo.", note: "Tu paz se contagia." },
+            { text: "No sé en qué momento te volviste tan imprescindible, pero hoy no imagino mis días sin saber cómo estás.", note: "Pensando en ti hoy." },
+            { text: "Tienes esa rara virtud de hacer que todo parezca más ligero, más bonito y más sincero con solo sonreír.", note: "Nunca pierdas esa luz." },
+            { text: "A veces la vida te debe algo bonito y te lo paga poniendo en tu camino a alguien exactamente como tú.", note: "Un recordatorio diario." },
+            { text: "Me encanta la naturalidad con la que encajamos, como si nos conociéramos desde mucho antes de coincidir.", note: "Qué suerte la mía." },
+            { text: "Ojalá hoy te mires con la misma admiración y ternura con la que yo te miro cada vez que hablamos.", note: "Mereces todo lo bueno." },
+            { text: "No hace falta que pase algo extraordinario para que sea un buen día; basta con que tú formes parte de él.", note: "Aquí estoy para ti." },
+            { text: "Hay coincidencias que parecen casualidad, pero con el tiempo entiendes que eran justo lo que necesitabas.", note: "Gracias por tanto." },
+            { text: "Tu forma de ver el mundo tiene una calidez que dan ganas de quedarse a vivir en ella.", note: "Eres única." },
+            { text: "Entre tantas prisas y tanto ruido, tú eres esa pausa bonita que siempre vale la pena.", note: "Respira y sonríe hoy." },
+            { text: "No sé qué nos depare el tiempo, pero me ilusiona profundamente que sigamos compartiendo capítulos.", note: "Paso a paso." },
+            { text: "Tienes una elegancia natural en el alma que ilumina cualquier lugar al que llegas.", note: "Admiración sincera." },
+            { text: "Si algún día dudas de lo valiosa que eres, recuerda que hay alguien aquí agradeciendo cada instante contigo.", note: "Siempre cuentas conmigo." },
+            { text: "Lo mejor de mis días suele empezar con un mensaje tuyo o terminar recordando algo que dijiste.", note: "Detalle del día." },
+            { text: "Hay miradas y palabras que abrazan incluso a la distancia; las tuyas tienen ese poder.", note: "Un abrazo hasta donde estés." },
+            { text: "Eres esa clase de persona por la que uno quiere ser mejor, simplemente porque inspiras lo mejor.", note: "Gracias por inspirarme." },
+            { text: "Qué bonito es coincidir con alguien que no intenta impresionar, y aun así te deja sin palabras.", note: "Autenticidad pura." },
+            { text: "Hoy solo quería recordarte que tu bienestar y tu sonrisa importan más de lo que imaginas.", note: "Cuídate mucho hoy." },
+            { text: "A veces las mejores historias no empiezan con prisa, sino con la certeza de que no quieres que terminen.", note: "Sin prisa, pero contigo." },
+            { text: "Tu risa tiene la capacidad de arreglar en segundos lo que un día entero intentó complicar.", note: "Sigue riendo así." },
+            { text: "Estoy en deuda con la vida por haberme permitido conocerte tan de cerca y descubrir lo increíble que eres.", note: "Con todo mi cariño." },
+            { text: "No eres un capítulo pasajero; eres esa historia que uno quiere leer despacio para disfrutar cada línea.", note: "Cada día cuenta." },
+            { text: "Que hoy la vida te devuelva multiplicada toda la bondad y dulzura que vas dejando a tu paso.", note: "Mis mejores deseos hoy." },
+            { text: "Hay algo en tu esencia que hace que estar cerca de ti se sienta como volver a casa.", note: "Calidez verdadera." },
+            { text: "Me fascina cómo puedes ser fuerza y ternura al mismo tiempo sin perder jamás tu esencia.", note: "Eres admirable." },
+            { text: "Si pudiera regalarte algo hoy, te regalaría la capacidad de verte a través de mis ojos.", note: "Verías algo extraordinario." },
+            { text: "Contigo aprendí que los mejores momentos no se planean: simplemente suceden cuando estás con la persona correcta.", note: "Momentos reales." },
+            { text: "Eres la prueba de que lo más bonito de la vida no son las cosas, sino las personas que dejan huella.", note: "Huella imborrable." },
+            { text: "Pase lo que pase hoy, recuerda que tienes a alguien aquí haciendo barra por cada uno de tus sueños.", note: "Creo en ti." },
+            { text: "Tu compañía tiene esa magia silenciosa que convierte lo cotidiano en un recuerdo inolvidable.", note: "Gracias por tu tiempo." },
+            { text: "No sé cómo explicarlo, pero desde que estás más cerca, los días tienen otro color y otro ritmo.", note: "Un brillo distinto." },
+            { text: "Hay personas que son poesía sin necesidad de escribir un solo verso; tú eres una de ellas.", note: "Poesía en movimiento." },
+            { text: "Me gusta la amistad que tenemos, y me gusta aún más sentir que lo nuestro tiene un brillo especial.", note: "Sinceridad ante todo." },
+            { text: "Que hoy no te falte un motivo para sonreír, ni la certeza de que eres profundamente apreciada.", note: "Para tu corazón hoy." },
+            { text: "Eres ese pensamiento bonito que aparece de repente en mitad de la tarde y me cambia el ánimo.", note: "Inevitables ganas de verte." },
+            { text: "Valoro cada detalle, cada charla y cada silencio cómodo que hemos sabido construir juntos.", note: "Lo que más valoro." },
+            { text: "Tienes un corazón tan noble que dan ganas de cuidarlo como el tesoro más grande.", note: "Siempre a tu lado." },
+            { text: "Hoy el mundo es un lugar un poco más amable simplemente porque tú estás en él.", note: "Feliz día para ti." },
+            { text: "A veces me quedo pensando en lo afortunado que soy de tener tu confianza y tu cariño.", note: "Gratitud infinita." },
+            { text: "No hace falta decir mucho cuando las miradas y las acciones ya lo dicen casi todo.", note: "Complicidad única." },
+            { text: "Eres como esa canción favorita que nunca te cansas de escuchar y siempre te hace sentir bien.", note: "Mi melodía favorita." },
+            { text: "Deseo que hoy todo fluya a tu favor, que te sientas tranquila, querida y llena de luz.", note: "Buena energía para ti." },
+            { text: "La forma en que te preocupas por los demás dice muchísimo de la clase de mujer que eres.", note: "Tienes un alma hermosa." },
+            { text: "Si el día se pone gris, acuérdate de que aquí tienes un refugio seguro donde siempre eres bienvenida.", note: "Tu lugar seguro." },
+            { text: "Me encanta descubrir poco a poco cada matiz de tu personalidad; siempre hay algo nuevo que admirar.", note: "Fascinación genuina." },
+            { text: "Hay vínculos que no necesitan etiquetas urgentes para saberse profundos, reales y hermosos.", note: "Lo nuestro es real." },
+            { text: "Ojalá nunca olvides lo mucho que vales y la huella tan bonita que dejas en quienes te queremos.", note: "Recuérdalo siempre." },
+            { text: "Cada día que pasa confirmo que coincidir contigo ha sido uno de los mayores aciertos de mi vida.", note: "Sin lugar a dudas." },
+            { text: "Tu sensibilidad no es debilidad; es el superpoder que te hace conectar tan bonito con el mundo.", note: "Admiro tu corazón." },
+            { text: "Hoy solo paso a dejarte un recordatorio discreto: me importas mucho más de lo que suelo decir.", note: "Con sinceridad." },
+            { text: "Que cada paso que des hoy te acerque a aquello que te hace brillar los ojos.", note: "Persigue tu luz." },
+            { text: "Hay personas con las que el tiempo vuela, y contigo siempre siento que las horas se quedan cortas.", note: "Siempre quiero más tiempo." },
+            { text: "Eres serenidad en días de tormenta y alegría en días tranquilos. Qué equilibrio tan perfecto.", note: "Eres increíble." },
+            { text: "No importa qué tan ocupado esté el día, siempre habrá un espacio reservado para ti.", note: "Prioridad del corazón." },
+            { text: "Me gusta cómo me haces sentir cuando hablamos: escuchado, comprendido y en paz.", note: "Gracias por ser tú." },
+            { text: "Tienes una sonrisa capaz de desarmar cualquier preocupación y llenar de calma el ambiente.", note: "Sonríe mucho hoy." },
+            { text: "Lo que estamos construyendo, despacio y con cariño, se ha vuelto de lo más valioso que tengo.", note: "Cuidando cada detalle." },
+            { text: "Que hoy la vida te sorprenda con pequeños momentos que te hagan suspirar de alegría.", note: "Te lo mereces todo." },
+            { text: "Eres la definición exacta de alguien que vale la pena cuidar, respetar y querer bonito.", note: "Sin medida." },
+            { text: "Incluso en la distancia de un día ajetreado, saber que existes ya es motivo suficiente para estar bien.", note: "Cerca de ti." },
+            { text: "Gracias por tu paciencia, por tu dulzura y por permitirme ser parte de tus días.", note: "En deuda contigo." },
+            { text: "Hay algo en tu forma de ser que despierta las ganas de quedarse cerca por mucho, mucho tiempo.", note: "Mirando hacia adelante." },
+            { text: "Hoy te mando un pensamiento lleno de calma, admiración y un cariño que crece cada día.", note: "Para ti, hoy." },
+            { text: "Sea cual sea el rumbo que tomemos, quiero que sepas que conocerte ya transformó mi vida para bien.", note: "Siempre agradecido." }
+        ];
+
+        function getDayOfYear(date) {
+            const start = new Date(date.getFullYear(), 0, 0);
+            const diff = (date - start) + ((start.getTimezoneOffset() - date.getTimezoneOffset()) * 60 * 1000);
+            const oneDay = 1000 * 60 * 60 * 24;
+            return Math.floor(diff / oneDay);
+        }
+
+        function formatSpanishDate(date) {
+            const options = { weekday: 'long', day: 'numeric', month: 'long' };
+            const formatted = date.toLocaleDateString('es-ES', options);
+            return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        }
+
+        function updateGreetingAndIcon() {
+            const now = new Date();
+            const hour = now.getHours();
+            const greetingEl = document.getElementById('greeting-text');
+            const dateEl = document.getElementById('current-date');
+            const iconContainer = document.getElementById('celestial-icon-container');
+
+            dateEl.textContent = formatSpanishDate(now);
+
+            let greeting = '';
+            let iconSVG = '';
+
+            if (hour >= 5 && hour < 12) {
+                greeting = 'Buenos días';
+                iconSVG = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364l-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0l-1.414-1.414M7.05 7.05L5.636 5.636"/><circle cx="12" cy="12" r="4" fill="#8ab856" fill-opacity="0.25"/></svg>`;
+            } else if (hour >= 12 && hour < 19) {
+                greeting = 'Buenas tardes';
+                iconSVG = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#dfc16d" fill-opacity="0.25"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+            } else {
+                greeting = 'Buenas noches';
+                iconSVG = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" fill="#8ab856" fill-opacity="0.22"/><path stroke-linecap="round" d="M19 3v2m1-1h-2m-2 4v1.5m.75-.75h-1.5"/></svg>`;
+            }
+
+            greetingEl.textContent = greeting;
+            iconContainer.innerHTML = iconSVG;
+        }
+
+        let currentQuoteObj = null;
+        let currentDayNumber = 1;
+
+        function initDailyContent() {
+            const now = new Date();
+            const dayOfYear = getDayOfYear(now);
+            currentDayNumber = dayOfYear;
+
+            const quoteIndex = (dayOfYear - 1) % QUOTES_LIBRARY.length;
+            currentQuoteObj = QUOTES_LIBRARY[quoteIndex];
+
+            const paddedDay = String(dayOfYear).padStart(3, '0');
+
+            document.getElementById('header-day-badge').textContent = `Edición Diaria · Día ${paddedDay}`;
+            document.getElementById('cover-day-number').textContent = `Mensaje Nº ${paddedDay}`;
+            document.getElementById('inside-day-badge').textContent = `DÍA ${paddedDay} · EDICIÓN DIARIA`;
+            document.getElementById('daily-quote').textContent = `"${currentQuoteObj.text}"`;
+            document.getElementById('daily-subnote').textContent = currentQuoteObj.note;
+
+            updateFavoriteIconState();
+        }
+
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class HazelParticle {
+            constructor(x, y, burst = false) {
+                this.x = x ?? Math.random() * canvas.width;
+                this.y = y ?? Math.random() * canvas.height;
+                this.size = burst ? (Math.random() * 4 + 2) : (Math.random() * 2.2 + 0.9);
+                this.speedX = burst ? (Math.random() - 0.5) * 3.2 : (Math.random() - 0.5) * 0.35;
+                this.speedY = burst ? (Math.random() * -2.6 - 0.5) : (-Math.random() * 0.45 - 0.12);
+                this.opacity = burst ? 0.92 : (Math.random() * 0.45 + 0.15);
+                this.decay = burst ? (Math.random() * 0.015 + 0.008) : 0;
+                this.isSpark = Math.random() > 0.45;
+                this.rotation = Math.random() * Math.PI * 2;
+                this.rotationSpeed = (Math.random() - 0.5) * 0.035;
+                const colors = ['#8ab856', '#d4af5a', '#dfc16d', '#a3c96b', '#f3e5ab'];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.rotation += this.rotationSpeed;
+
+                if (this.decay > 0) {
+                    this.opacity -= this.decay;
+                } else {
+                    if (this.y < -10) this.y = canvas.height + 10;
+                    if (this.x < -10) this.x = canvas.width + 10;
+                    if (this.x > canvas.width + 10) this.x = -10;
+                }
+            }
+
+            draw() {
+                if (this.opacity <= 0) return;
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                ctx.globalAlpha = Math.max(0, this.opacity);
+                ctx.fillStyle = this.color;
+
+                if (this.isSpark) {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, this.size * 1.4, this.size * 0.7, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        function initAmbientParticles() {
+            particles = [];
+            const count = window.innerWidth < 600 ? 20 : 30;
+            for (let i = 0; i < count; i++) {
+                particles.push(new HazelParticle());
+            }
+        }
+
+        function triggerHazelSparkBurst() {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            for (let i = 0; i < 32; i++) {
+                const offsetX = centerX + (Math.random() - 0.5) * 140;
+                const offsetY = centerY + (Math.random() - 0.5) * 160;
+                particles.push(new HazelParticle(offsetX, offsetY, true));
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].opacity <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+            requestAnimationFrame(animateParticles);
+        }
+
+        const bookCard = document.getElementById('book-card');
+        const closeBookBtn = document.getElementById('close-book-btn');
+        const favBtn = document.getElementById('fav-btn');
+        const copyBtn = document.getElementById('copy-btn');
+        const copyBtnText = document.getElementById('copy-btn-text');
+
+        let isOpen = false;
+
+        function openBook() {
+            if (!isOpen) {
+                isOpen = true;
+                bookCard.classList.add('is-open');
+                triggerHazelSparkBurst();
+                if (navigator.vibrate) navigator.vibrate(25);
+            }
+        }
+
+        function closeBook(e) {
+            if (e) e.stopPropagation();
+            if (isOpen) {
+                isOpen = false;
+                bookCard.classList.remove('is-open');
+                if (navigator.vibrate) navigator.vibrate(15);
+            }
+        }
+
+        bookCard.addEventListener('click', () => {
+            if (!isOpen) openBook();
+        });
+
+        bookCard.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                if (!isOpen) openBook();
+            }
+        });
+
+        closeBookBtn.addEventListener('click', closeBook);
+
+        // ==========================================
+        // LÓGICA DE FAVORITOS Y MODAL
+        // ==========================================
+        function getFavorites() {
+            return JSON.parse(localStorage.getItem('hazel_favorite_quotes') || '[]');
+        }
+
+        function updateFavoriteIconState() {
+            const favs = getFavorites();
+            const favIcon = document.getElementById('fav-icon');
+            if (favs.includes(currentDayNumber)) {
+                favIcon.setAttribute('fill', 'currentColor');
+                favBtn.classList.remove('text-hazel-ink/50');
+                favBtn.classList.add('text-hazel-moss');
+            } else {
+                favIcon.setAttribute('fill', 'none');
+                favBtn.classList.remove('text-hazel-moss');
+                favBtn.classList.add('text-hazel-ink/50');
+            }
+        }
+
+        favBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            let favs = getFavorites();
+            if (favs.includes(currentDayNumber)) {
+                favs = favs.filter(d => d !== currentDayNumber);
+                showToast('Quitada de favoritas');
+            } else {
+                favs.push(currentDayNumber);
+                showToast('Guardada en tus favoritas ♥');
+                triggerHazelSparkBurst();
+            }
+            localStorage.setItem('hazel_favorite_quotes', JSON.stringify(favs));
+            updateFavoriteIconState();
+        });
+
+        // Modal Lógica
+        const favsModal = document.getElementById('favs-modal');
+        const favsPanel = document.getElementById('favs-panel');
+        const openFavsBtn = document.getElementById('open-favs-btn');
+        const closeFavsBtn = document.getElementById('close-favs-btn');
+        const favsList = document.getElementById('favs-list');
+
+        function openFavsModal() {
+            renderFavoritesList();
+            favsModal.classList.remove('opacity-0', 'pointer-events-none');
+            favsPanel.classList.remove('scale-95', 'translate-y-4');
+        }
+
+        function closeFavsModal() {
+            favsModal.classList.add('opacity-0', 'pointer-events-none');
+            favsPanel.classList.add('scale-95', 'translate-y-4');
+        }
+
+        openFavsBtn.addEventListener('click', openFavsModal);
+        closeFavsBtn.addEventListener('click', closeFavsModal);
+        
+        // Cerrar al tocar fuera del panel
+        favsModal.addEventListener('click', (e) => {
+            if (e.target === favsModal) closeFavsModal();
+        });
+
+        function renderFavoritesList() {
+            const favs = getFavorites();
+            favsList.innerHTML = ''; // Limpiar lista
+
+            if (favs.length === 0) {
+                favsList.innerHTML = `
+                    <div class="text-center py-8 opacity-60 flex flex-col items-center">
+                        <svg class="w-12 h-12 text-hazel-gold/50 mb-3" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                        </svg>
+                        <p class="text-sm text-gray-400 font-medium">Aún no tienes favoritos.<br>Abre el libro y toca el corazón.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Ordenar de mayor a menor (más reciente primero)
+            favs.sort((a, b) => b - a);
+
+            favs.forEach(dayNum => {
+                const quoteIndex = (dayNum - 1) % QUOTES_LIBRARY.length;
+                const quote = QUOTES_LIBRARY[quoteIndex];
+                const paddedDay = String(dayNum).padStart(3, '0');
+
+                const item = document.createElement('div');
+                item.className = "bg-hazel-forest/50 border border-hazel-gold/20 rounded-xl p-3 relative group";
+                item.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="text-[9px] font-semibold uppercase tracking-wider text-hazel-gold/70">Día ${paddedDay}</span>
+                        <button class="text-gray-500 hover:text-red-400 transition-colors p-1" onclick="removeFavorite(${dayNum})" aria-label="Eliminar">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <p class="font-serif italic text-xs text-[#f7f3e8]/90 leading-relaxed mb-2">"${quote.text}"</p>
+                    <p class="text-[10px] text-hazel-moss font-medium">${quote.note}</p>
+                `;
+                favsList.appendChild(item);
+            });
+        }
+
+        // Hacer la función global para que el onclick del HTML la encuentre
+        window.removeFavorite = function(dayNum) {
+            let favs = getFavorites();
+            favs = favs.filter(d => d !== dayNum);
+            localStorage.setItem('hazel_favorite_quotes', JSON.stringify(favs));
+            renderFavoritesList(); // Actualizar lista visualmente
+            if (dayNum === currentDayNumber) {
+                updateFavoriteIconState(); // Actualizar corazón del libro si es el día actual
+            }
+            showToast('Quitada de favoritas');
+        };
+
+        // ==========================================
+        // COPIAR
+        // ==========================================
+        copyBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const textToCopy = `"${currentQuoteObj.text}" — ${currentQuoteObj.note}`;
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                copyBtnText.textContent = 'Copiada';
+                showToast('Frase copiada');
+                setTimeout(() => {
+                    copyBtnText.textContent = 'Copiar';
+                }, 2200);
+            } catch (err) {
+                showToast('No se pudo copiar');
+            }
+            document.body.removeChild(textarea);
+        });
+
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = message;
+
+            toast.classList.remove('opacity-0', 'translate-y-3');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-3');
+            }, 2400);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateGreetingAndIcon();
+            initDailyContent();
+            initAmbientParticles();
+            animateParticles();
+        });
+    </script>
+</body>
+</html>
