@@ -90,10 +90,10 @@ jobs:
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "com.fox26.littlefox",
-            "appName": "Para Mi little fox",
+            "appName": "My Little Fox",
             "webDir": "www",
             "server": {
-              "url": "https://josemiguelcruzsuarez090-crypto.github.io/",
+              "url": "https://josemiguelcruzsuarez090-crypto.github.io/2537/",
               "cleartext": false
             },
             "android": {
