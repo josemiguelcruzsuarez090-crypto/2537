@@ -490,12 +490,12 @@
         statusEl.className = 'text-center text-xs text-emerald-400 mt-3 min-h-[1rem]';
         setSyncStatus('• Online', true);
       } catch (err) {
-        console.warn('Firebase fallback:', err);
-        firebaseReady = false;
-        statusEl.textContent = 'Modo local activo (revisa Anonymous Auth o reglas).';
-        statusEl.className = 'text-center text-xs text-amber-300 mt-3 min-h-[1rem]';
-        setSyncStatus('• Local', false);
-      }
+  console.warn('Firebase fallback:', err);
+  firebaseReady = false;
+  statusEl.textContent = `Modo local: ${err.code || err.message}`;
+  statusEl.className = 'text-center text-xs text-amber-300 mt-3 min-h-[1rem]';
+  setSyncStatus('• Local', false);
+}
     }
 
     const BOARD_GRID = (() => {
