@@ -1,0 +1,141 @@
+name: Build Android App (Little Fox)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_type:
+        description: 'debug o signed-release'
+        required: true
+        default: 'debug'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare Capacitor Android project
+        run: |
+          mkdir -p android-app
+          cd android-app
+          npm init -y >/dev/null 2>&1
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+
+                    cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.fox26.littlefox",
+            "appName": "Para Mi little fox",
+            "webDir": "www",
+            "server": {
+              "url": "https://josemiguelcruzsuarez090-crypto.github.io/",
+              "cleartext": false
+            },
+            "android": {
+              "allowMixedContent": false
+            }
+          }
+          EOF
+
+          mkdir -p www
+          npx cap add android
+
+      - name: Inject custom icon (no extra splash/branding)
+        run: |
+          if [ ! -f assets/icon.png ]; then
+            echo "Falta assets/icon.png (1024x1024). Sube tu icono antes de compilar."
+            exit 1
+          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+
+          RES_BASE="android-app/android/app/src/main/res"
+          declare -A DENSITIES=(
+            ["mipmap-mdpi"]=48
+            ["mipmap-hdpi"]=72
+            ["mipmap-xhdpi"]=96
+            ["mipmap-xxhdpi"]=144
+            ["mipmap-xxxhdpi"]=192
+          )
+
+          for folder in "${!DENSITIES[@]}"; do
+            px=${DENSITIES[$folder]}
+            mkdir -p "$RES_BASE/$folder"
+            convert assets/icon.png -resize ${px}x${px} "$RES_BASE/$folder/ic_launcher.png"
+            convert assets/icon.png -resize ${px}x${px} "$RES_BASE/$folder/ic_launcher_round.png"
+            convert assets/icon.png -resize ${px}x${px} "$RES_BASE/$folder/ic_launcher_foreground.png"
+          done
+
+          # Elimina splashscreen por defecto si existiera
+          rm -f "$RES_BASE/drawable/splash.png" "$RES_BASE/values/styles.xml"
+          cat > "$RES_BASE/values/styles.xml" <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+            <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+              <item name="android:windowBackground">@color/colorPrimaryDark</item>
+            </style>
+            <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar">
+              <item name="android:windowActionBar">false</item>
+              <item name="android:windowNoTitle">true</item>
+            </style>
+          </resources>
+          EOF
+
+          cat > "$RES_BASE/values/colors.xml" <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+            <color name="colorPrimary">#18111e</color>
+            <color name="colorPrimaryDark">#0c0a10</color>
+            <color name="colorAccent">#fb7185</color>
+          </resources>
+          EOF
+
+      - name: Build Debug APK
+        if: inputs.release_type == 'debug'
+        run: |
+          cd android-app/android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Build Signed Release APK
+        if: inputs.release_type == 'signed-release'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > android-app/release.keystore
+          cd android-app/android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file=../release.keystore \
+            -Pandroid.injected.signing.store.password="$STORE_PASS" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASS"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: little-fox-apk
+          path: |
+            android-app/android/app/build/outputs/apk/debug/*.apk
+            android-app/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
