@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Para Mi little fox</title>
+
+  <!-- Tipografía editorial moderna -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Cormorant Garamond', 'Georgia', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-deep: #0c0a10;
+      --bg-plum: #18111e;
+      --rose-tulip: #fb7185;
+      --crimson-tulip: #f43f5e;
+      --emerald-fox: #10b981;
+      --violet-cocuyo: #8b5cf6;
+      --champagne: #fde6c4;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      color: #faf7f5;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(251, 113, 133, 0.22), transparent 65%),
+        radial-gradient(circle at 14% 25%, rgba(16, 185, 129, 0.14), transparent 38%),
+        radial-gradient(circle at 86% 78%, rgba(139, 92, 246, 0.18), transparent 42%),
+        linear-gradient(165deg, var(--bg-deep) 0%, var(--bg-plum) 55%, #110c16 100%);
+      overflow-x: hidden;
+    }
+
+    /* Capa ambiental de luz y partículas generadas por JS */
+    .ambient-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% {
+        transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg));
+      }
+      50% {
+        transform: translate3d(var(--drift-x, 10px), var(--drift-y, -18px), 0) rotate(calc(var(--rot, 0deg) + 5deg));
+      }
+    }
+
+    @keyframes twinkle {
+      0%, 100% {
+        opacity: 0.22;
+        transform: scale(0.8);
+      }
+      50% {
+        opacity: 0.95;
+        transform: scale(1.22);
+      }
+    }
+
+    @keyframes sheenSweep {
+      0% {
+        transform: translateX(-130%) skewX(-18deg);
+      }
+      55%, 100% {
+        transform: translateX(240%) skewX(-18deg);
+      }
+    }
+
+    .floating-item {
+      position: absolute;
+      animation: floatSlow var(--dur, 11s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+      will-change: transform;
+    }
+
+    .sparkle-dot {
+      position: absolute;
+      animation: twinkle var(--dur, 3.6s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+      will-change: transform, opacity;
+    }
+
+    /* Tarjetas con borde degradado luminoso y glassmorphism */
+    .hub-card {
+      position: relative;
+      border-radius: 1.5rem;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.025));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(253, 230, 196, 0.16);
+      box-shadow:
+        0 18px 40px -18px rgba(0, 0, 0, 0.78),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition:
+        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.35s ease,
+        box-shadow 0.35s ease;
+      overflow: hidden;
+    }
+
+    .hub-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(
+        135deg,
+        var(--card-accent-a, rgba(251, 113, 133, 0.65)),
+        rgba(253, 230, 196, 0.18),
+        var(--card-accent-b, rgba(139, 92, 246, 0.55))
+      );
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0.45;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+    }
+
+    .hub-card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+      transform: translateX(-130%) skewX(-18deg);
+      pointer-events: none;
+    }
+
+    .hub-card:hover,
+    .hub-card:focus-visible {
+      transform: translateY(-4px) scale(1.01);
+      border-color: rgba(253, 230, 196, 0.35);
+      box-shadow:
+        0 24px 52px -16px rgba(0, 0, 0, 0.85),
+        0 0 34px -10px var(--card-glow, rgba(251, 113, 133, 0.45));
+      outline: none;
+    }
+
+    .hub-card:hover::before,
+    .hub-card:focus-visible::before {
+      opacity: 1;
+    }
+
+    .hub-card:hover::after {
+      animation: sheenSweep 1.05s ease forwards;
+    }
+
+    .hub-card:active {
+      transform: translateY(-1px) scale(0.992);
+    }
+
+    .card-tulip {
+      --card-accent-a: rgba(251, 113, 133, 0.85);
+      --card-accent-b: rgba(253, 230, 196, 0.55);
+      --card-glow: rgba(244, 63, 94, 0.48);
+    }
+
+    .card-parchis {
+      --card-accent-a: rgba(16, 185, 129, 0.85);
+      --card-accent-b: rgba(139, 92, 246, 0.85);
+      --card-glow: rgba(139, 92, 246, 0.45);
+    }
+
+    .arrow-glide {
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hub-card:hover .arrow-glide,
+    .hub-card:focus-visible .arrow-glide {
+      transform: translateX(5px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .floating-item,
+      .sparkle-dot,
+      .hub-card::after {
+        animation: none !important;
+      }
+      .hub-card,
+      .arrow-glide {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="relative flex flex-col items-center justify-center px-4 py-10 sm:py-14">
+
+  <!-- Capa ambiental: tulipanes SVG flotantes, pétalos suaves y destellos -->
+  <div id="ambient-layer" class="ambient-layer" aria-hidden="true">
+    <!-- Orbes difusos de luz ambiental -->
+    <div class="floating-item rounded-full blur-3xl opacity-30" style="width: 260px; height: 260px; top: 8%; left: -6%; background: radial-gradient(circle, #fb7185, transparent 70%); --dur: 16s; --drift-x: 18px; --drift-y: 14px;"></div>
+    <div class="floating-item rounded-full blur-3xl opacity-25" style="width: 300px; height: 300px; bottom: 6%; right: -8%; background: radial-gradient(circle, #8b5cf6, transparent 70%); --dur: 19s; --delay: -4s; --drift-x: -16px; --drift-y: -14px;"></div>
+    <div class="floating-item rounded-full blur-3xl opacity-20" style="width: 220px; height: 220px; top: 58%; left: 10%; background: radial-gradient(circle, #10b981, transparent 70%); --dur: 15s; --delay: -7s; --drift-x: 12px; --drift-y: -16px;"></div>
+  </div>
+
+  <!-- Contenedor principal -->
+  <main class="relative z-10 w-full max-w-xl flex flex-col gap-6">
+
+    <!-- Encabezado editorial -->
+    <header class="text-center space-y-3">
+      <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.06] border border-[#fde6c4]/25 backdrop-blur-md shadow-lg">
+        <!-- Tulipán minimalista en el badge -->
+        <svg class="w-4 h-4 text-[#fb7185]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 21V12.5" stroke="#10b981" stroke-width="1.8" stroke-linecap="round" />
+          <path d="M12 17.5C9.4 17.5 7.5 16 7 14C9.5 14 11.3 15.2 12 17.5Z" fill="#10b981" fill-opacity="0.75" />
+          <path d="M12 13.5C8.4 13.5 6.2 10.6 6.5 6.2C8.8 6.8 10.6 8.3 12 10.6C13.4 8.3 15.2 6.8 17.5 6.2C17.8 10.6 15.6 13.5 12 13.5Z" fill="currentColor" />
+          <path d="M12 12.8L9.6 5.2C11.2 4.3 12.8 4.3 14.4 5.2L12 12.8Z" fill="#fda4af" />
+        </svg>
+        <span class="text-[11px] sm:text-xs font-semibold tracking-[0.18em] uppercase text-[#fde6c4]">
+          Espacio Privado
+        </span>
+      </div>
+
+      <h1 class="font-serif text-5xl sm:text-6xl font-bold tracking-tight leading-[1.02] text-white">
+        Para <span class="bg-gradient-to-r from-[#fda4af] via-[#fde6c4] to-[#c4b5fd] bg-clip-text text-transparent">Mi little fox</span>
+      </h1>
+
+      <p class="max-w-md mx-auto text-sm sm:text-base text-[#f5ebe4]/75 leading-relaxed">
+        Un lugar donde coinciden lo que siento, lo que pienso y los ratos que compartimos.
+      </p>
+    </header>
+
+    <!-- Tarjetas interactivas -->
+    <section aria-label="Secciones disponibles" class="grid grid-cols-1 gap-4">
+
+      <!-- 1. Mensaje del día -->
+      <a href="./mensaje-del-dia.html" class="hub-card card-tulip group block p-5 sm:p-6">
+        <div class="flex items-start sm:items-center justify-between gap-4">
+          <div class="flex items-start sm:items-center gap-4 min-w-0">
+            <div class="w-14 h-14 rounded-2xl shrink-0 flex items-center justify-center bg-gradient-to-br from-[#fb7185]/25 via-[#f43f5e]/15 to-[#fde6c4]/10 border border-[#fda4af]/35 shadow-inner">
+              <!-- Tulipán SVG ilustrado -->
+              <svg class="w-8 h-8 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="tulipPetalGrad" x1="10" y1="8" x2="38" y2="30" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#fecdd3" />
+                    <stop offset="50%" stop-color="#fb7185" />
+                    <stop offset="100%" stop-color="#e11d48" />
+                  </linearGradient>
+                  <linearGradient id="stemGrad" x1="24" y1="24" x2="24" y2="44" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#34d399" />
+                    <stop offset="100%" stop-color="#059669" />
+                  </linearGradient>
+                </defs>
+                <path d="M24 25V43" stroke="url(#stemGrad)" stroke-width="3" stroke-linecap="round" />
+                <path d="M24 37C17.5 36.5 13 32.5 12.2 27.5C18.2 27.8 22.2 31.4 24 37Z" fill="#10b981" fill-opacity="0.82" />
+                <path d="M24 35C30.2 34.5 34.5 31 35.8 26.8C30.2 27.2 26.2 30.2 24 35Z" fill="#34d399" fill-opacity="0.65" />
+                <path d="M24 27.5C15.5 27.5 10.5 20.6 11.4 10.5C16.8 12.1 20.8 15.8 24 21.4C27.2 15.8 31.2 12.1 36.6 10.5C37.5 20.6 32.5 27.5 24 27.5Z" fill="url(#tulipPetalGrad)" />
+                <path d="M24 26.2L18.4 8.2C22 6.2 26 6.2 29.6 8.2L24 26.2Z" fill="#ffe4e6" fill-opacity="0.92" />
+              </svg>
+            </div>
+
+            <div class="min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-lg sm:text-xl font-bold text-white tracking-tight">
+                  Mensaje para ti
+                </h2>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-[#fb7185]/15 text-[#fda4af] border border-[#fb7185]/30">
+                  Diario
+                </span>
+              </div>
+              <p class="text-xs sm:text-sm text-[#f5ebe4]/70 leading-relaxed">
+                Mis palabras guardadas para acompañarte siempre.
+              </p>
+            </div>
+          </div>
+
+          <span class="arrow-glide w-10 h-10 rounded-full shrink-0 flex items-center justify-center bg-white/[0.06] border border-white/15 text-[#fde6c4]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
+            </svg>
+          </span>
+        </div>
+      </a>
+
+      <!-- 2. Parchís 3D -->
+      <a href="./parchisfox.html" class="hub-card card-parchis group block p-5 sm:p-6">
+        <div class="flex items-start sm:items-center justify-between gap-4">
+          <div class="flex items-start sm:items-center gap-4 min-w-0">
+            <div class="w-14 h-14 rounded-2xl shrink-0 flex items-center justify-center bg-gradient-to-br from-[#10b981]/25 via-[#8b5cf6]/15 to-[#0c0a10] border border-[#6ee7b7]/30 shadow-inner">
+              <!-- Dado + acentos esmeralda y violeta en SVG -->
+              <svg class="w-8 h-8 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="diceGrad" x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#ffffff" />
+                    <stop offset="100%" stop-color="#d8b4fe" />
+                  </linearGradient>
+                </defs>
+                <rect x="8" y="8" width="32" height="32" rx="9" fill="url(#diceGrad)" />
+                <circle cx="17" cy="17" r="3" fill="#059669" />
+                <circle cx="31" cy="17" r="3" fill="#7c3aed" />
+                <circle cx="24" cy="24" r="3.3" fill="#18111e" />
+                <circle cx="17" cy="31" r="3" fill="#7c3aed" />
+                <circle cx="31" cy="31" r="3" fill="#059669" />
+              </svg>
+            </div>
+
+            <div class="min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-lg sm:text-xl font-bold text-white tracking-tight">
+                  Parchís 3D
+                </h2>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-[#10b981]/15 text-[#6ee7b7] border border-[#10b981]/30">
+                  Sala Fox26
+                </span>
+              </div>
+              <p class="text-xs sm:text-sm text-[#f5ebe4]/70 leading-relaxed">
+                Nunca olvidaré nuestra primera partida.
+              </p>
+            </div>
+          </div>
+
+          <span class="arrow-glide w-10 h-10 rounded-full shrink-0 flex items-center justify-center bg-white/[0.06] border border-white/15 text-[#c4b5fd]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
+            </svg>
+          </span>
+        </div>
+      </a>
+
+    </section>
+
+    <!-- Nota discreta inferior -->
+    <footer class="pt-3 flex items-center justify-center text-[11px] sm:text-xs text-[#f5ebe4]/55">
+      <div class="inline-flex items-center gap-2">
+        <svg class="w-3 h-3 text-[#10b981]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
+        </svg>
+        <span class="tracking-wide">Hecho para ti.</span>
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+    (function populateAmbientElements() {
+      const layer = document.getElementById('ambient-layer');
+      if (!layer) return;
+
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isCompact = window.innerWidth < 640;
+      const svgNS = 'http://www.w3.org/2000/svg';
+
+      const tulips = [
+        { left: '2%',  top: '6%',  size: 40, rot: '-14deg', dur: '12s', delay: '-1s',  dx: '8px',   dy: '-12px', petal: '#fb7185', tip: '#ffe4e6' },
+        { left: '86%', top: '8%',  size: 44, rot: '16deg',  dur: '14s', delay: '-5s',  dx: '-10px', dy: '-12px', petal: '#f43f5e', tip: '#fecdd3' },
+        { left: '84%', top: '82%', size: 38, rot: '-10deg', dur: '13s', delay: '-3s',  dx: '-8px',  dy: '-14px', petal: '#c084fc', tip: '#f3e8ff' },
+        { left: '4%',  top: '86%', size: 34, rot: '12deg',  dur: '15s', delay: '-8s',  dx: '9px',   dy: '-12px', petal: '#fb7185', tip: '#fde6c4' }
+      ];
+
+      tulips.slice(0, isCompact ? 3 : 4).forEach((t) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'floating-item';
+        wrap.style.left = t.left;
+        wrap.style.top = t.top;
+        wrap.style.opacity = prefersReduced ? '0.28' : '0.42';
+        wrap.style.setProperty('--rot', t.rot);
+        wrap.style.setProperty('--dur', t.dur);
+        wrap.style.setProperty('--delay', t.delay);
+        wrap.style.setProperty('--drift-x', t.dx);
+        wrap.style.setProperty('--drift-y', t.dy);
+
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('width', t.size);
+        svg.setAttribute('height', t.size);
+        svg.setAttribute('viewBox', '0 0 48 48');
+        svg.setAttribute('fill', 'none');
+
+        const stem = document.createElementNS(svgNS, 'path');
+        stem.setAttribute('d', 'M24 25V43');
+        stem.setAttribute('stroke', '#10b981');
+        stem.setAttribute('stroke-width', '2.4');
+        stem.setAttribute('stroke-linecap', 'round');
+
+        const leaf = document.createElementNS(svgNS, 'path');
+        leaf.setAttribute('d', 'M24 37C18 36.5 14 33 13 28.5C18.5 28.8 22.2 32 24 37Z');
+        leaf.setAttribute('fill', '#10b981');
+        leaf.setAttribute('fill-opacity', '0.65');
+
+        const cup = document.createElementNS(svgNS, 'path');
+        cup.setAttribute('d', 'M24 27.5C15.8 27.5 11.2 21 12 11.5C17 13 20.8 16.5 24 21.8C27.2 16.5 31 13 36 11.5C36.8 21 32.2 27.5 24 27.5Z');
+        cup.setAttribute('fill', t.petal);
+
+        const center = document.createElementNS(svgNS, 'path');
+        center.setAttribute('d', 'M24 26L19 9.5C22.2 7.8 25.8 7.8 29 9.5L24 26Z');
+        center.setAttribute('fill', t.tip);
+        center.setAttribute('fill-opacity', '0.82');
+
+        svg.append(stem, leaf, cup, center);
+        wrap.appendChild(svg);
+        layer.appendChild(wrap);
+      });
+
+      const sparkles = [
+        { left: '24%', top: '12%', size: 14, dur: '3.8s', delay: '-0.4s', color: '#fde6c4' },
+        { left: '70%', top: '11%', size: 18, dur: '4.5s', delay: '-1.9s', color: '#fda4af' },
+        { left: '91%', top: '48%', size: 13, dur: '3.4s', delay: '-2.7s', color: '#c4b5fd' },
+        { left: '8%',  top: '50%', size: 15, dur: '4.1s', delay: '-1.2s', color: '#6ee7b7' },
+        { left: '54%', top: '88%', size: 16, dur: '3.9s', delay: '-3.1s', color: '#fde6c4' },
+        { left: '36%', top: '84%', size: 12, dur: '4.8s', delay: '-0.9s', color: '#fda4af' }
+      ];
+
+      sparkles.slice(0, isCompact ? 4 : 6).forEach((s) => {
+        const el = document.createElement('div');
+        el.className = 'sparkle-dot';
+        el.style.left = s.left;
+        el.style.top = s.top;
+        el.style.setProperty('--dur', s.dur);
+        el.style.setProperty('--delay', s.delay);
+
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('width', s.size);
+        svg.setAttribute('height', s.size);
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+
+        const star = document.createElementNS(svgNS, 'path');
+        star.setAttribute('d', 'M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z');
+        star.setAttribute('fill', s.color);
+
+        svg.appendChild(star);
+        el.appendChild(svg);
+        layer.appendChild(el);
+      });
+    })();
+  </script>
+</body>
+</html>
