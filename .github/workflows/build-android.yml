@@ -30,13 +30,16 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          cmdline-tools-version: '11.0'
-          build-tools-version: '34.0.0'
-          api-level: 34
-          accept-android-sdk-licenses: true
+      - name: Configure Android SDK (preinstalled)
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" >/dev/null
 
       - name: Prepare Capacitor Android project
         run: |
@@ -45,7 +48,7 @@ jobs:
           npm init -y >/dev/null 2>&1
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
 
-                    cat > capacitor.config.json <<'EOF'
+          cat > capacitor.config.json <<'EOF'
           {
             "appId": "com.fox26.littlefox",
             "appName": "Para Mi little fox",
@@ -88,7 +91,6 @@ jobs:
             convert assets/icon.png -resize ${px}x${px} "$RES_BASE/$folder/ic_launcher_foreground.png"
           done
 
-          # Elimina splashscreen por defecto si existiera
           rm -f "$RES_BASE/drawable/splash.png" "$RES_BASE/values/styles.xml"
           cat > "$RES_BASE/values/styles.xml" <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
