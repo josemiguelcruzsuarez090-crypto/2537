@@ -1632,5 +1632,19 @@
 
     initFirebase();
   </script>
+    <script>
+    (function setupNativeBack() {
+      const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+      if (!capApp) return;
+
+      capApp.addListener('backButton', ({ canGoBack }) => {
+        if (canGoBack) {
+          window.history.back();
+        } else {
+          capApp.exitApp();
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
