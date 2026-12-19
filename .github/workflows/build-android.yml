@@ -17,10 +17,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
 
@@ -37,9 +37,19 @@ jobs:
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" >/dev/null
+
+          SDKMANAGER_BIN="$(find "$ANDROID_HOME" -maxdepth 4 -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
+          if [ -n "$SDKMANAGER_BIN" ]; then
+            SDK_BIN_DIR="$(dirname "$SDKMANAGER_BIN")"
+            echo "$SDK_BIN_DIR:$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+            export PATH="$SDK_BIN_DIR:$ANDROID_HOME/platform-tools:$PATH"
+            set +o pipefail
+            yes | "$SDKMANAGER_BIN" --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER_BIN" --sdk_root="$ANDROID_HOME" "platforms;android-34" "build-tools;34.0.0" >/dev/null 2>&1 || true
+          else
+            echo "sdkmanager no encontrado en $ANDROID_HOME; continuando con SDK preinstalado"
+            ls -la "$ANDROID_HOME" "$ANDROID_HOME/cmdline-tools" 2>/dev/null || true
+          fi
 
       - name: Prepare Capacitor Android project
         run: |
@@ -138,11 +148,18 @@ jobs:
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASS"
 
-      - name: Upload APK artifact
+      - name: Upload Debug APK artifact
+        if: inputs.release_type == 'debug'
         uses: actions/upload-artifact@v4
         with:
-          name: little-fox-apk
-          path: |
-            android-app/android/app/build/outputs/apk/debug/*.apk
-            android-app/android/app/build/outputs/apk/release/*.apk
+          name: little-fox-apk-debug
+          path: android-app/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload Signed Release APK artifact
+        if: inputs.release_type == 'signed-release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: little-fox-apk-release
+          path: android-app/android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
