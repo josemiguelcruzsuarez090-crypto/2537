@@ -48,7 +48,6 @@ jobs:
             "$SDKMANAGER_BIN" --sdk_root="$ANDROID_HOME" "platforms;android-34" "build-tools;34.0.0" >/dev/null 2>&1 || true
           else
             echo "sdkmanager no encontrado en $ANDROID_HOME; continuando con SDK preinstalado"
-            ls -la "$ANDROID_HOME" "$ANDROID_HOME/cmdline-tools" 2>/dev/null || true
           fi
 
       - name: Configure Gradle Maven Central mirror (avoid 429)
@@ -131,26 +130,12 @@ jobs:
             convert assets/icon.png -resize ${px}x${px} "$RES_BASE/$folder/ic_launcher_foreground.png"
           done
 
-          rm -f "$RES_BASE/drawable/splash.png" "$RES_BASE/values/styles.xml"
-          cat > "$RES_BASE/values/styles.xml" <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-            <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
-              <item name="android:windowBackground">@color/colorPrimaryDark</item>
-            </style>
-            <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar">
-              <item name="android:windowActionBar">false</item>
-              <item name="android:windowNoTitle">true</item>
-            </style>
-          </resources>
-          EOF
+          rm -f "$RES_BASE/drawable/splash.png"
 
-          cat > "$RES_BASE/values/colors.xml" <<'EOF'
+          cat > "$RES_BASE/values/ic_launcher_background.xml" <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-            <color name="colorPrimary">#18111e</color>
-            <color name="colorPrimaryDark">#0c0a10</color>
-            <color name="colorAccent">#fb7185</color>
+            <color name="ic_launcher_background">#0c0a10</color>
           </resources>
           EOF
 
@@ -169,7 +154,7 @@ jobs:
         run: |
           cd android-app/android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleDebug --no-daemon
 
       - name: Build Signed Release APK
         if: inputs.release_type == 'signed-release'
