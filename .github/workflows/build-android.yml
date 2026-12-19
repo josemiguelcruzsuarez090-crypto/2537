@@ -17,15 +17,17 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: android-app/package-lock.json
 
       - name: Setup Java 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -50,6 +52,36 @@ jobs:
             echo "sdkmanager no encontrado en $ANDROID_HOME; continuando con SDK preinstalado"
             ls -la "$ANDROID_HOME" "$ANDROID_HOME/cmdline-tools" 2>/dev/null || true
           fi
+
+      - name: Configure Gradle Maven Central mirror (avoid 429)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-mirror.gradle <<'EOF'
+          gradle.beforeSettings { settings ->
+            settings.pluginManagement {
+              repositories {
+                maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+                gradlePluginPortal()
+                google()
+                mavenCentral()
+              }
+            }
+          }
+          allprojects {
+            buildscript {
+              repositories {
+                maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+                google()
+                mavenCentral()
+              }
+            }
+            repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+              google()
+              mavenCentral()
+            }
+          }
+          EOF
 
       - name: Prepare Capacitor Android project
         run: |
@@ -139,27 +171,7 @@ jobs:
         run: |
           cd android-app/android
           chmod +x gradlew
-          mkdir -p ~/.gradle
-          cat > ~/.gradle/init.gradle <<'EOF'
-          allprojects {
-            repositories {
-              maven { url "https://repo1.maven.org/maven2/" }
-            }
-          }
-          EOF
-
-          attempt=1
-          max_attempts=4
-          until ./gradlew assembleDebug --no-daemon --stacktrace; do
-            if [ "$attempt" -ge "$max_attempts" ]; then
-              echo "Falló assembleDebug tras $max_attempts intentos."
-              exit 1
-            fi
-            sleep_sec=$((attempt * 15))
-            echo "Reintentando assembleDebug en ${sleep_sec}s (intento $attempt/$max_attempts)..."
-            attempt=$((attempt + 1))
-            sleep "$sleep_sec"
-          done
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Build Signed Release APK
         if: inputs.release_type == 'signed-release'
