@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Parchís 3D • Fox26</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -66,6 +66,8 @@
     }
 
     .board-3d-frame {
+      /* el tablero se adapta también a pantallas bajas */
+      width: min(100%, 520px, max(250px, calc(100dvh - 340px)));
       transform: rotateX(9deg);
       transform-style: preserve-3d;
       transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
@@ -101,19 +103,31 @@
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
     }
 
-    .pawn-3d {
-      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
-      cursor: pointer;
+    /* Fichas: se mueven con transform (animación casilla a casilla) */
+    .pawn-g {
+      transition-property: transform;
+      transition-timing-function: linear;
+      transition-duration: 140ms;
+    }
+
+    .pawn-body {
+      transition: transform 0.14s ease;
     }
 
     .pawn-selectable {
-      animation: pawn-bounce 0.95s infinite ease-in-out;
-      filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.95)) drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55));
+      cursor: pointer;
     }
 
-    @keyframes pawn-bounce {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-9px) scale(1.1); }
+    /* Anillo que pulsa alrededor de la ficha seleccionable (sin filtros CSS: funciona también en Safari) */
+    .pawn-pulse-ring {
+      animation: pulse-ring 1.1s infinite ease-in-out;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    @keyframes pulse-ring {
+      0%, 100% { opacity: 0.9; transform: scale(1); }
+      50% { opacity: 0.3; transform: scale(1.3); }
     }
 
     .dice-3d-wrap {
@@ -138,6 +152,11 @@
         0 8px 0 #bfb199,
         0 14px 24px rgba(0, 0, 0, 0.55),
         inset 0 2px 4px rgba(255, 255, 255, 1);
+    }
+
+    .dice-3d:disabled {
+      filter: brightness(0.84) saturate(0.8);
+      cursor: default;
     }
 
     .dice-rolling {
@@ -223,6 +242,21 @@
     @keyframes toast-pop {
       0% { opacity: 0; transform: translateY(-14px) scale(0.94); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    body[class] {
+      padding-top: max(0.5rem, env(safe-area-inset-top));
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid #fbbf24;
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pawn-pulse-ring, .dice-rolling, .toast-pill { animation: none !important; }
+      .pawn-g, .pawn-body { transition: none !important; }
     }
 
     .chat-scroll {
@@ -363,11 +397,11 @@
     </header>
 
     <main class="board-stage">
-      <div class="board-3d-frame w-full max-w-[490px] sm:max-w-[520px] aspect-square rounded-[24px] sm:rounded-[28px] p-2 sm:p-2.5 relative">
+      <div class="board-3d-frame aspect-square rounded-[24px] sm:rounded-[28px] p-2 sm:p-2.5 relative">
         <div class="board-inner-well w-full h-full rounded-[17px] sm:rounded-[20px] overflow-hidden relative">
           <svg id="parchis-svg" viewBox="0 0 1000 1000" class="w-full h-full block"></svg>
           <div id="bonus-banner" class="hidden absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/90 text-amber-200 border border-amber-400/60 px-3.5 py-1 rounded-full text-xs font-extrabold shadow-xl whitespace-nowrap pointer-events-none">
-            ¡Bono de +20! Elige ficha
+            ¡Bono de +15! Elige ficha
           </div>
         </div>
       </div>
@@ -375,7 +409,7 @@
 
     <div class="w-full flex flex-col items-center gap-1.5 mt-2 sm:mt-3">
       <div class="dice-3d-wrap flex items-center justify-center gap-4">
-        <button id="dice-tap-area" type="button" class="dice-3d w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed" aria-label="Dado 3D">
+        <button id="dice-tap-area" type="button" class="dice-3d w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center cursor-pointer" aria-label="Dado 3D">
           <svg id="dice-svg" viewBox="0 0 100 100" class="w-11 h-11 sm:w-12 sm:h-12"></svg>
         </button>
       </div>
@@ -406,10 +440,11 @@
       </button>
     </div>
 
-    <footer id="players-scoreboard" class="w-full max-w-[460px] grid grid-cols-4 gap-1.5 sm:gap-2 px-1 mt-1 pb-1"></footer>
+    <footer id="players-scoreboard" class="w-full max-w-[460px] grid gap-1.5 sm:gap-2 px-1 mt-1 pb-1" style="grid-template-columns:repeat(4,minmax(0,1fr))"></footer>
   </div>
 
   <!-- CHAT -->
+  <div id="chat-backdrop" class="hidden fixed inset-0 z-40 bg-black/40"></div>
   <aside id="chat-drawer" class="fixed bottom-0 right-0 z-50 w-full sm:w-96 max-h-[76dvh] h-[66dvh] sm:h-[470px] bg-[#1a120d]/95 backdrop-blur-xl border-t sm:border-l border-amber-200/20 rounded-t-3xl sm:rounded-tl-3xl sm:rounded-tr-none shadow-2xl transform translate-y-full transition-transform duration-300 flex flex-col overflow-hidden">
     <div class="flex items-center justify-between px-4 py-3 border-b border-white/10 shrink-0">
       <div>
@@ -425,7 +460,7 @@
     <div id="chat-messages" class="chat-scroll flex-1 min-h-0 overflow-y-auto px-3.5 py-3 flex flex-col gap-2.5 bg-black/25"></div>
 
     <form id="chat-form" class="p-3 border-t border-white/10 bg-[#1a120d] flex gap-2 shrink-0">
-      <input id="chat-input" type="text" maxlength="200" autocomplete="off" placeholder="Escribe un mensaje..." class="flex-1 min-w-0 bg-white/10 border border-white/15 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition placeholder:text-amber-100/40" />
+      <input id="chat-input" type="text" maxlength="200" autocomplete="off" placeholder="Escribe un mensaje..." class="flex-1 min-w-0 bg-white/10 border border-white/15 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 rounded-xl px-3.5 py-2.5 text-base text-white outline-none transition placeholder:text-amber-100/40" />
       <button type="submit" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-violet-500 hover:brightness-110 text-white text-sm font-extrabold active:scale-95 transition shrink-0 shadow">Enviar</button>
     </form>
   </aside>
@@ -437,6 +472,25 @@
       <h2 id="victory-title" class="text-2xl font-black text-white mb-2">¡Partida terminada!</h2>
       <p id="victory-message" class="text-sm sm:text-base font-semibold text-amber-100 leading-relaxed mb-6">Mensaje de victoria</p>
       <button id="victory-replay-btn" type="button" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-violet-500 text-white font-extrabold text-sm shadow-lg active:scale-95 transition">Jugar la revancha</button>
+    </div>
+  </div>
+
+  <!-- REINICIAR -->
+  <div id="restart-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-[#1f140d] border-2 border-amber-400/50 rounded-3xl p-5 text-center shadow-2xl">
+      <h2 class="text-lg font-black text-white mb-1">¿Empezar una partida nueva?</h2>
+      <p class="text-xs text-amber-100/70 mb-4">Se borra el progreso actual para los dos.</p>
+      <div class="grid grid-cols-2 gap-2.5 mb-3">
+        <button type="button" data-restart-mode="2" class="p-3 rounded-2xl border-2 border-white/15 bg-white/5 text-left active:scale-95 transition">
+          <div class="text-xs font-extrabold text-white">Solo nosotros 2</div>
+          <div class="text-[11px] text-amber-100/60">Verde vs Morado</div>
+        </button>
+        <button type="button" data-restart-mode="4" class="p-3 rounded-2xl border-2 border-amber-400/60 bg-amber-500/15 text-left active:scale-95 transition">
+          <div class="text-xs font-extrabold text-amber-200">Con 2 bots</div>
+          <div class="text-[11px] text-amber-100/70">Chispa y Sombra</div>
+        </button>
+      </div>
+      <button id="restart-cancel" type="button" class="w-full py-2.5 rounded-2xl bg-white/10 text-amber-100 text-sm font-bold active:scale-95 transition">Cancelar</button>
     </div>
   </div>
 
@@ -490,12 +544,12 @@
         statusEl.className = 'text-center text-xs text-emerald-400 mt-3 min-h-[1rem]';
         setSyncStatus('• Online', true);
       } catch (err) {
-  console.warn('Firebase fallback:', err);
-  firebaseReady = false;
-  statusEl.textContent = `Modo local: ${err.code || err.message}`;
-  statusEl.className = 'text-center text-xs text-amber-300 mt-3 min-h-[1rem]';
-  setSyncStatus('• Local', false);
-}
+        console.warn('Firebase fallback:', err);
+        firebaseReady = false;
+        statusEl.textContent = `Modo local: ${err.code || err.message}`;
+        statusEl.className = 'text-center text-xs text-amber-300 mt-3 min-h-[1rem]';
+        setSyncStatus('• Local', false);
+      }
     }
 
     const BOARD_GRID = (() => {
@@ -540,7 +594,7 @@
       for (let i = 0; i < 8; i++) coords[18 + i] = { x: rightXs[7 - i], y: laneLeft, w: cellThick, h: laneW };
       for (let i = 0; i < 8; i++) coords[26 + i] = { x: laneRight, y: topYs[7 - i], w: laneW, h: cellThick };
       coords[34] = { x: center, y: topYs[0], w: laneW, h: cellThick };
-      for (let i = 0; i < 8; i++) coords[35 + i] = { x: laneLeft, y: topYs[i], w: cellThick, h: laneW };
+      for (let i = 0; i < 8; i++) coords[35 + i] = { x: laneLeft, y: topYs[i], w: laneW, h: cellThick };
       for (let i = 0; i < 8; i++) coords[43 + i] = { x: leftXs[7 - i], y: laneLeft, w: cellThick, h: laneW };
       coords[51] = { x: leftXs[0], y: center, w: cellThick, h: laneW };
       for (let i = 0; i < 8; i++) coords[52 + i] = { x: leftXs[i], y: laneRight, w: cellThick, h: laneW };
@@ -557,11 +611,12 @@
       green:  BOARD_GRID.leftXs.slice(1, 8).map(x => ({ x, y: BOARD_GRID.center }))
     };
 
+    // Fichas centradas dentro de cada patio (el centro del patio es 178 / 822)
     const YARD_SLOTS = {
-      green:  [{x:118,y:118},{x:228,y:118},{x:118,y:228},{x:228,y:228}],
-      red:    [{x:772,y:118},{x:882,y:118},{x:772,y:228},{x:882,y:228}],
-      purple: [{x:772,y:772},{x:882,y:772},{x:772,y:882},{x:882,y:882}],
-      yellow: [{x:118,y:772},{x:228,y:772},{x:118,y:882},{x:228,y:882}]
+      green:  [{x:123,y:123},{x:233,y:123},{x:123,y:233},{x:233,y:233}],
+      red:    [{x:767,y:123},{x:877,y:123},{x:767,y:233},{x:877,y:233}],
+      purple: [{x:767,y:767},{x:877,y:767},{x:767,y:877},{x:877,y:877}],
+      yellow: [{x:123,y:767},{x:233,y:767},{x:123,y:877},{x:233,y:877}]
     };
 
     let myRole = 'green';
@@ -577,6 +632,13 @@
     let lastToastId = null;
     let botTimer = null;
     let isRolling = false;
+    let diceAnimating = false;
+    let moveLock = false;
+    let lastSeenRollId = null;
+    let lastPlayerSeen = null;
+    let chatSynced = false;
+    const BASE_TITLE = document.title;
+    const tokenEls = new Map();
 
     function createInitialState(mode = 4) {
       const activePlayers = mode === 4 ? ['green', 'red', 'purple', 'yellow'] : ['green', 'purple'];
@@ -590,6 +652,7 @@
         bonusType: null,
         sixStreak: 0,
         lastMoved: null,
+        rollId: 0,
         winner: null,
         tokens: {
           green:  [-1, -1, -1, -1],
@@ -618,14 +681,27 @@
     function isBarrierAt(cellPos) {
       if (cellPos < 1 || cellPos > 68) return false;
       const list = getTokensAtCell(cellPos);
-      return list.length >= 2 && list[0].player === list[1].player;
+      if (list.length < 2) return false;
+      const owner = START_CELL_OWNER[cellPos];
+      if (owner) {
+        // En una salida solo bloquean 2+ fichas del dueño de esa salida.
+        return list.filter(t => t.player === owner).length >= 2;
+      }
+      // Resto de casillas: bloquean 2+ fichas del mismo color (aunque haya más).
+      const counts = {};
+      for (const t of list) {
+        counts[t.player] = (counts[t.player] || 0) + 1;
+        if (counts[t.player] >= 2) return true;
+      }
+      return false;
     }
 
+    // CORREGIDO: sentido horario (resta) para que las fichas den la vuelta completa
     function stepForward(playerId, pos) {
       const meta = PLAYERS_META[playerId];
       if (pos >= 1 && pos <= 68) {
         if (pos === meta.entry) return 101;
-        return pos === 68 ? 1 : pos + 1;
+        return pos === 1 ? 68 : pos - 1;
       }
       if (pos >= 101 && pos < 107) return pos + 1;
       if (pos === 107) return 999;
@@ -648,6 +724,8 @@
         if (next >= 1 && next <= 68 && isBarrierAt(next)) return false;
         simPos = next;
       }
+      // máximo 2 fichas por casilla (también en casillas seguras con fichas de colores distintos)
+      if (simPos >= 1 && simPos <= 68 && getTokensAtCell(simPos).length >= 2) return false;
       return true;
     }
 
@@ -667,6 +745,20 @@
       gameState.bonusType = null;
     }
 
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    async function animateDice() {
+      const dieEl = document.getElementById('dice-tap-area');
+      diceAnimating = true;
+      dieEl.classList.add('dice-rolling');
+      const iv = setInterval(() => renderDice(1 + Math.floor(Math.random() * 6)), 90);
+      await sleep(450);
+      clearInterval(iv);
+      dieEl.classList.remove('dice-rolling');
+      diceAnimating = false;
+      if (gameState) renderDice(gameState.dice);
+    }
+
     async function rollDice(isBotAction = false) {
       if (!gameState || gameState.phase !== 'roll' || isRolling) return;
       const p = currentPlayer();
@@ -676,15 +768,19 @@
       }
 
       isRolling = true;
-      const dieEl = document.getElementById('dice-tap-area');
-      dieEl.classList.add('dice-rolling');
-      await new Promise(r => setTimeout(r, 440));
-      dieEl.classList.remove('dice-rolling');
+      await animateDice();
+      // el estado pudo cambiar mientras rodaba el dado (reinicio, otro dispositivo...)
+      if (!gameState || gameState.phase !== 'roll' || currentPlayer() !== p) {
+        isRolling = false;
+        return;
+      }
 
       const val = Math.floor(Math.random() * 6) + 1;
       gameState.dice = val;
       gameState.stepsToMove = val;
       gameState.bonusType = null;
+      gameState.rollId = (gameState.rollId || 0) + 1;
+      lastSeenRollId = gameState.rollId;
 
       if (val === 6) {
         gameState.sixStreak += 1;
@@ -706,6 +802,9 @@
 
       const legal = getLegalMoves(p, val);
       if (legal.length === 0) {
+        if (!isBot(p)) {
+          gameState.toast = { id: Date.now() + Math.random(), text: `Con el ${val} no hay jugadas para ${PLAYERS_META[p].short}`, color: p };
+        }
         advanceTurn(val === 6);
         isRolling = false;
         await pushState();
@@ -717,90 +816,146 @@
       await pushState();
     }
 
-    async function moveToken(playerId, idx, isBotAction = false) {
+        async function moveToken(playerId, idx, isBotAction = false) {
       if (!gameState || gameState.phase !== 'move') return;
       if (playerId !== currentPlayer()) return;
       if (!isBotAction && playerId !== myRole) return;
+      if (moveLock) return;
 
       const steps = gameState.stepsToMove;
       if (!canMoveToken(playerId, idx, steps)) return;
 
-      let pos = gameState.tokens[playerId][idx];
-      let capturedPlayer = null;
-      let reachedGoal = false;
-      const startCell = PLAYERS_META[playerId].start;
+      moveLock = true;
+      try {
+        let pos = gameState.tokens[playerId][idx];
+        let capturedPlayer = null;
+        let reachedGoal = false;
+        const startCell = PLAYERS_META[playerId].start;
 
-      if (pos === -1 && steps === 5) {
-        const occupants = getTokensAtCell(startCell).filter(o => o.player !== playerId);
-        if (occupants.length > 0) {
-          const victim = occupants[0];
-          gameState.tokens[victim.player][victim.idx] = -1;
-          capturedPlayer = victim.player;
+        if (pos === -1 && steps === 5) {
+          // La salida es casilla segura: no se come al salir del patio.
+          pos = startCell;
+        } else {
+          for (let s = 1; s <= steps; s++) pos = stepForward(playerId, pos);
+          if (pos === 999) {
+            reachedGoal = true;
+          } else if (pos >= 1 && pos <= 68 && !SAFE_CELLS.has(pos)) {
+            const rivals = getTokensAtCell(pos).filter(o => o.player !== playerId);
+            if (rivals.length > 0) {
+              const victim = rivals[0];
+              gameState.tokens[victim.player][victim.idx] = -1;
+              capturedPlayer = victim.player;
+            }
+          }
         }
-        pos = startCell;
-      } else {
-        for (let s = 1; s <= steps; s++) pos = stepForward(playerId, pos);
-        if (pos === 999) {
-          reachedGoal = true;
-        } else if (pos >= 1 && pos <= 68 && !SAFE_CELLS.has(pos)) {
-          const rivals = getTokensAtCell(pos).filter(o => o.player !== playerId);
-          if (rivals.length > 0) {
-            const victim = rivals[0];
-            gameState.tokens[victim.player][victim.idx] = -1;
-            capturedPlayer = victim.player;
+
+        gameState.tokens[playerId][idx] = pos;
+        gameState.lastMoved = { player: playerId, idx };
+
+        if (capturedPlayer) {
+          if (playerId === 'purple' && capturedPlayer === 'green') {
+            gameState.toast = { id: Date.now() + Math.random(), text: '¡Ups! Sorry 😅', color: 'purple' };
+          } else if (playerId === 'green' && capturedPlayer === 'purple') {
+            gameState.toast = { id: Date.now() + Math.random(), text: '¡Zas! A veces es bueno hacerle caso a la mayor.', color: 'green' };
+          } else {
+            gameState.toast = { id: Date.now() + Math.random(), text: `${PLAYERS_META[playerId].name} se comió una ficha de ${PLAYERS_META[capturedPlayer].name}!`, color: playerId };
+          }
+        }
+
+        if (gameState.tokens[playerId].every(t => t === 999)) {
+          gameState.phase = 'finished';
+          gameState.winner = playerId;
+          await pushState();
+          return;
+        }
+
+        if (capturedPlayer) {
+          const bonusLegal = getLegalMoves(playerId, 15);
+          if (bonusLegal.length > 0) {
+            gameState.stepsToMove = 15;
+            gameState.bonusType = 'eat';
+            gameState.phase = 'move';
+          } else {
+            advanceTurn(gameState.dice === 6);
+          }
+          await pushState();
+          return;
+        }
+
+        if (reachedGoal) {
+          const bonusLegal = getLegalMoves(playerId, 7);
+          if (bonusLegal.length > 0) {
+            gameState.stepsToMove = 7;
+            gameState.bonusType = 'goal';
+            gameState.phase = 'move';
+          } else {
+            advanceTurn(gameState.dice === 6);
+          }
+          await pushState();
+          return;
+        }
+
+        // Solo tirada extra si el dado original fue 6.
+        const extraRoll = gameState.dice === 6;
+        advanceTurn(extraRoll);
+        await pushState();
+      } finally {
+        moveLock = false;
+      }
+    }
+
+    function progressOf(playerId, pos) {
+      if (pos === -1) return -1;
+      if (pos === 999) return 71;
+      if (pos >= 101) return 63 + (pos - 100);
+      return (((PLAYERS_META[playerId].start - pos) % 68) + 68) % 68;
+    }
+
+    function simulateMove(playerId, idx, steps) {
+      const meta = PLAYERS_META[playerId];
+      let pos = gameState.tokens[playerId][idx];
+      if (pos === -1) {
+        // La salida es casilla segura: salir del patio nunca captura.
+        return { to: meta.start, capture: false, goal: false };
+      }
+      for (let s = 1; s <= steps; s++) pos = stepForward(playerId, pos);
+      const capture = pos >= 1 && pos <= 68 && !SAFE_CELLS.has(pos) && getTokensAtCell(pos).some(o => o.player !== playerId);
+      return { to: pos, capture, goal: pos === 999 };
+    }
+
+    // ¿Algún rival puede alcanzar esta casilla con un dado normal (1-6)?
+    function isThreatened(playerId, cell) {
+      if (cell < 1 || cell > 68 || SAFE_CELLS.has(cell)) return false;
+      for (const q of gameState.activePlayers) {
+        if (q === playerId) continue;
+        for (const pos of gameState.tokens[q]) {
+          if (pos >= 1 && pos <= 68) {
+            const d = (((pos - cell) % 68) + 68) % 68;
+            if (d >= 1 && d <= 6) return true;
           }
         }
       }
+      return false;
+    }
 
-      gameState.tokens[playerId][idx] = pos;
-      gameState.lastMoved = { player: playerId, idx };
-
-      if (capturedPlayer) {
-        if (playerId === 'purple' && capturedPlayer === 'green') {
-          gameState.toast = { id: Date.now() + Math.random(), text: '¡Ups! Sorry 😅', color: 'purple' };
-        } else if (playerId === 'green' && capturedPlayer === 'purple') {
-          gameState.toast = { id: Date.now() + Math.random(), text: '¡Zas! A veces es bueno hacerle caso a la mayor.', color: 'green' };
-        } else {
-          gameState.toast = { id: Date.now() + Math.random(), text: `${PLAYERS_META[playerId].name} se comió una ficha de ${PLAYERS_META[capturedPlayer].name}!`, color: playerId };
-        }
+    function chooseBotMove(playerId, steps, legal) {
+      let best = legal[0];
+      let bestScore = -Infinity;
+      for (const idx of legal) {
+        const from = gameState.tokens[playerId][idx];
+        const sim = simulateMove(playerId, idx, steps);
+        let score = Math.random() * 3;
+        if (sim.goal) score += 120;
+        if (sim.capture) score += 100;
+        if (from === -1) score += 70;
+        if (sim.to >= 101 && sim.to <= 107) score += 25;
+        if (sim.to >= 1 && sim.to <= 68 && SAFE_CELLS.has(sim.to)) score += 18;
+        if (isThreatened(playerId, sim.to)) score -= 30;
+        if (from >= 1 && from <= 68 && isThreatened(playerId, from)) score += 22;
+        score += (progressOf(playerId, sim.to) - progressOf(playerId, from)) * 0.4 + progressOf(playerId, from) * 0.05;
+        if (score > bestScore) { bestScore = score; best = idx; }
       }
-
-      if (gameState.tokens[playerId].every(t => t === 999)) {
-        gameState.phase = 'finished';
-        gameState.winner = playerId;
-        await pushState();
-        return;
-      }
-
-      if (capturedPlayer) {
-        const bonusLegal = getLegalMoves(playerId, 20);
-        if (bonusLegal.length > 0) {
-          gameState.stepsToMove = 20;
-          gameState.bonusType = 'eat';
-          gameState.phase = 'move';
-        } else {
-          advanceTurn(true);
-        }
-        await pushState();
-        return;
-      }
-
-      if (reachedGoal) {
-        const bonusLegal = getLegalMoves(playerId, 10);
-        if (bonusLegal.length > 0) {
-          gameState.stepsToMove = 10;
-          gameState.bonusType = 'goal';
-          gameState.phase = 'move';
-        } else {
-          advanceTurn(true);
-        }
-        await pushState();
-        return;
-      }
-
-      const extraRoll = gameState.bonusType === 'eat' || gameState.bonusType === 'goal' || gameState.dice === 6;
-      advanceTurn(extraRoll);
-      await pushState();
+      return best;
     }
 
     function maybeRunBot() {
@@ -808,9 +963,13 @@
       if (!gameState || gameState.phase === 'finished') return;
       const p = currentPlayer();
       if (!isBot(p)) return;
-      if (firebaseReady && myRole !== 'green' && gameState.activePlayers.includes('green')) return;
+      // Los bots los mueve el dispositivo de Verde. Si ese dispositivo no está (la partida
+      // se queda parada), el otro jugador toma el relevo tras unos segundos.
+      const isHost = !firebaseReady || myRole === 'green' || !gameState.activePlayers.includes('green');
+      const stamp = gameState.updatedAt;
 
       botTimer = setTimeout(async () => {
+        if (!gameState || gameState.updatedAt !== stamp || currentPlayer() !== p) return;
         if (gameState.phase === 'roll') await rollDice(true);
         else if (gameState.phase === 'move') {
           const legal = getLegalMoves(p, gameState.stepsToMove);
@@ -818,10 +977,10 @@
             advanceTurn(gameState.dice === 6);
             await pushState();
           } else {
-            await moveToken(p, legal[Math.floor(Math.random() * legal.length)], true);
+            await moveToken(p, chooseBotMove(p, gameState.stepsToMove, legal), true);
           }
         }
-      }, 880);
+      }, isHost ? 900 : 7000);
     }
 
     async function pushState() {
@@ -840,14 +999,28 @@
       maybeRunBot();
     }
 
+    function normalizeState(s) {
+      s.rollId = s.rollId || 0;
+      s.sixStreak = s.sixStreak || 0;
+      s.tokens = s.tokens || {};
+      for (const c of ['green', 'purple', 'yellow', 'red']) {
+        if (!Array.isArray(s.tokens[c])) s.tokens[c] = [-1, -1, -1, -1];
+      }
+      return s;
+    }
+
     function subscribeRoom() {
-      if (unsubGame) unsubGame();
-      if (unsubChat) unsubChat();
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubChat) { unsubChat(); unsubChat = null; }
+      chatSynced = false;
+      lastSeenRollId = null;
+      lastToastId = null;
+      lastPlayerSeen = null;
 
       if (!firebaseReady || !user || !db) {
         gameState = createInitialState(selectedMode);
         renderAll();
-        renderChat(localMessages);
+        renderChat(localMessages, true);
         maybeRunBot();
         return;
       }
@@ -856,7 +1029,7 @@
       unsubGame = onSnapshot(stateRef, (snap) => {
         setSyncStatus('• Online', true);
         if (snap.exists()) {
-          gameState = snap.data();
+          gameState = normalizeState(snap.data());
           renderAll();
           maybeRunBot();
         } else {
@@ -876,7 +1049,9 @@
         const serverClientIds = new Set(msgs.map(m => m.clientId).filter(Boolean));
         const pending = localMessages.filter(m => m.clientId && !serverClientIds.has(m.clientId));
         localMessages = [...msgs, ...pending].sort((a, b) => (a.ts || 0) - (b.ts || 0));
-        renderChat(localMessages);
+        const first = !chatSynced;
+        chatSynced = true;
+        renderChat(localMessages, first);
       }, (err) => console.error('Chat error:', err));
     }
 
@@ -890,6 +1065,7 @@
         return node;
       };
       svg.innerHTML = '';
+      tokenEls.clear();
       const defs = el('defs');
       for (const [id, m] of Object.entries(PLAYERS_META)) {
         const yg = el('linearGradient', { id: `yard-${id}`, x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, defs);
@@ -940,11 +1116,12 @@
         const c = TRACK_COORDS[i];
         const isSafe = SAFE_CELLS.has(i);
         const owner = START_CELL_OWNER[i];
-        let fill = '#fffcf5', stroke = '#cbbda6';
-        if (owner) fill = PLAYERS_META[owner].light;
-        else if (isSafe) fill = '#efe7d6';
-        el('rect', { x: c.x - c.w / 2, y: c.y - c.h / 2, width: c.w, height: c.h, rx: 5, fill, stroke, 'stroke-width': 1.8 });
-        if (isSafe && !owner) el('circle', { cx: c.x, cy: c.y, r: 8.5, fill: 'none', stroke: '#a08c6f', 'stroke-width': 2.2 });
+        let fill = '#fffdf8', stroke = '#d8cbb4';
+        if (owner) { fill = PLAYERS_META[owner].light; stroke = PLAYERS_META[owner].dark; }
+        else if (isSafe) { fill = '#f4ecdc'; stroke = '#c8b89a'; }
+        el('rect', { x: c.x - c.w / 2, y: c.y - c.h / 2, width: c.w, height: c.h, rx: 6, fill, stroke, 'stroke-width': 1.8 });
+        if (isSafe && !owner) el('circle', { cx: c.x, cy: c.y, r: 8.5, fill: 'none', stroke: '#b09c7e', 'stroke-width': 2.2 });
+        if (owner) el('circle', { cx: c.x, cy: c.y, r: 8.5, fill: PLAYERS_META[owner].dark, opacity: '0.55' });
       }
 
       for (const [color, lane] of Object.entries(HOME_LANES)) {
@@ -965,8 +1142,29 @@
       el('g', { id: 'tokens-layer' });
     }
 
-    function getTokenXY(playerId, idx, pos) {
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    // Posiciones de las fichas que ya llegaron a CASA (2x2 dentro de su triángulo)
+    function goalSlot(playerId, idx) {
+      const rank = gameState.tokens[playerId].slice(0, idx).filter(t => t === 999).length;
+      const col = rank % 2;
+      const row = Math.floor(rank / 2);
+      switch (playerId) {
+        case 'green':  return { x: 372 + col * 32, y: 480 + row * 40 };
+        case 'purple': return { x: 596 + col * 32, y: 480 + row * 40 };
+        case 'red':    return { x: 484 + col * 32, y: 384 + row * 38 };
+        default:       return { x: 484 + col * 32, y: 578 + row * 38 };
+      }
+    }
+
+    function basePoint(playerId, idx, pos) {
       if (pos === -1) return YARD_SLOTS[playerId][idx];
+      if (pos >= 1 && pos <= 68) { const c = TRACK_COORDS[pos]; return { x: c.x, y: c.y }; }
+      if (pos >= 101 && pos <= 107) return HOME_LANES[playerId][pos - 101];
+      return goalSlot(playerId, idx);
+    }
+
+    function getTokenXY(playerId, idx, pos) {
       if (pos >= 1 && pos <= 68) {
         const c = TRACK_COORDS[pos];
         const sameCell = getTokensAtCell(pos);
@@ -988,44 +1186,143 @@
         const isH = playerId === 'green' || playerId === 'purple';
         return isH ? { x: pt.x, y: pt.y + offset } : { x: pt.x + offset, y: pt.y };
       }
-      const metaOffsets = {
-        green:  { x: 392, y: 468 + (idx % 2) * 34 },
-        red:    { x: 468 + (idx % 2) * 34, y: 392 },
-        purple: { x: 608, y: 468 + (idx % 2) * 34 },
-        yellow: { x: 468 + (idx % 2) * 34, y: 608 }
+      return basePoint(playerId, idx, pos);
+    }
+
+    // Camino casilla a casilla entre dos posiciones (si no hay camino, la ficha se desliza directa)
+    function pathBetween(playerId, from, to) {
+      if (from === to) return { path: [], glide: false };
+      if (from === -1 || to === -1 || from === 999) return { path: [to], glide: true };
+      const path = [];
+      let cur = from;
+      for (let i = 0; i < 26; i++) {
+        const nx = stepForward(playerId, cur);
+        if (nx === null) break;
+        path.push(nx);
+        cur = nx;
+        if (cur === to) return { path, glide: false };
+      }
+      return { path: [to], glide: true };
+    }
+
+    function createPawnEntry(layer, p, idx) {
+      const meta = PLAYERS_META[p];
+      const mk = (tag, attrs, parent) => {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+        parent.appendChild(node);
+        return node;
       };
-      return metaOffsets[playerId];
+      const g = mk('g', { class: 'pawn-g' }, layer);
+      const hop = mk('g', {}, g);
+      const body = mk('g', { class: 'pawn-body' }, hop);
+
+      const halo = mk('circle', { cx: 0, cy: -6, r: 30, fill: 'rgba(250, 204, 21, 0.30)', stroke: 'rgba(255,255,255,0.95)', 'stroke-width': 2.2, visibility: 'hidden' }, body);
+      const ring = mk('circle', { cx: 0, cy: -8, r: 24, fill: 'none', stroke: '#fde047', 'stroke-width': 2.5, 'stroke-linecap': 'round', class: 'pawn-pulse-ring', visibility: 'hidden' }, body);
+      mk('ellipse', { cx: 0, cy: 11, rx: 19, ry: 9, fill: 'rgba(15, 10, 6, 0.36)' }, body);
+      mk('ellipse', { cx: 0, cy: 7, rx: 16.5, ry: 8.5, fill: meta.dark, stroke: '#ffffff', 'stroke-width': 1.4 }, body);
+      mk('path', { d: 'M -15 7 L -7 -12 L 7 -12 L 15 7 Z', fill: `url(#pawn-body-${p})` }, body);
+      const head = mk('circle', { cx: 0, cy: -16, r: 11.5, fill: `url(#pawn-head-${p})`, stroke: 'rgba(255,255,255,0.88)', 'stroke-width': 1.6 }, body);
+      mk('ellipse', { cx: -3.6, cy: -20, rx: 3.8, ry: 2.3, fill: 'rgba(255,255,255,0.72)' }, body);
+      // Área de toque grande y transparente ENCIMA de la ficha
+      const hit = mk('circle', { cx: 0, cy: -4, r: 26, fill: 'transparent', 'pointer-events': 'none' }, body);
+
+      const entry = { p, idx, g, hop, body, halo, ring, head, hit, shown: -1, queue: [], glide: false, running: false, selectable: false, y: 0 };
+      g.addEventListener('click', () => { if (entry.selectable) moveToken(p, idx); });
+      return entry;
+    }
+
+    function placePawn(e) {
+      if (!gameState) return;
+      const xy = getTokenXY(e.p, e.idx, e.shown);
+      e.g.style.transitionDuration = '140ms';
+      e.g.style.transform = `translate(${xy.x}px, ${xy.y}px)`;
+      e.body.style.transform = `scale(${e.shown === 999 ? 0.72 : 1})`;
+      e.y = xy.y;
+    }
+
+    async function runPawn(e) {
+      if (e.running) return;
+      e.running = true;
+      try {
+        while (e.queue.length && gameState) {
+          const pos = e.queue.shift();
+          const isLast = e.queue.length === 0;
+          const dur = e.glide ? 420 : (e.queue.length > 6 ? 70 : 140);
+          const xy = isLast ? getTokenXY(e.p, e.idx, pos) : basePoint(e.p, e.idx, pos);
+          e.shown = pos;
+          e.g.style.transitionDuration = dur + 'ms';
+          e.g.style.transform = `translate(${xy.x}px, ${xy.y}px)`;
+          e.body.style.transform = `scale(${pos === 999 ? 0.72 : 1})`;
+          e.y = xy.y;
+          if (!e.glide && e.hop.animate) {
+            e.hop.animate(
+              [{ transform: 'translateY(0px)' }, { transform: 'translateY(-11px)' }, { transform: 'translateY(0px)' }],
+              { duration: dur, easing: 'ease-out' }
+            );
+          }
+          await sleep(dur + 15);
+        }
+      } finally {
+        e.running = false;
+        e.glide = false;
+        if (gameState) placePawn(e);
+        if (![...tokenEls.values()].some(x => x.running)) sortLayer();
+      }
+    }
+
+    // Las fichas más abajo en pantalla (y las seleccionables) se dibujan encima
+    function sortLayer() {
+      const layer = document.getElementById('tokens-layer');
+      if (!layer) return;
+      const arr = [...tokenEls.values()].sort((a, b) => (Number(a.selectable) - Number(b.selectable)) || (a.y - b.y));
+      const cur = [...layer.children];
+      if (arr.length === cur.length && arr.every((e, i) => e.g === cur[i])) return;
+      arr.forEach(e => layer.appendChild(e.g));
     }
 
     function renderTokens() {
       const layer = document.getElementById('tokens-layer');
       if (!layer || !gameState) return;
-      const ns = 'http://www.w3.org/2000/svg';
-      layer.innerHTML = '';
       const pTurn = currentPlayer();
       const legalMoves = gameState.phase === 'move' ? getLegalMoves(pTurn, gameState.stepsToMove) : [];
 
+      for (const [key, e] of [...tokenEls.entries()]) {
+        if (!gameState.activePlayers.includes(e.p)) { e.g.remove(); tokenEls.delete(key); }
+      }
+
       for (const p of gameState.activePlayers) {
         gameState.tokens[p].forEach((pos, idx) => {
-          const xy = getTokenXY(p, idx, pos);
-          const selectable = gameState.phase === 'move' && p === pTurn && p === myRole && legalMoves.includes(idx);
-          const s = pos === 999 ? 0.72 : 1;
-          const g = document.createElementNS(ns, 'g');
-          g.setAttribute('class', `pawn-3d ${selectable ? 'pawn-selectable' : ''}`);
-          if (selectable) g.addEventListener('click', () => moveToken(p, idx));
-          const make = (tag, attrs) => {
-            const node = document.createElementNS(ns, tag);
-            for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-            g.appendChild(node);
-          };
-          make('ellipse', { cx: xy.x, cy: xy.y + 11 * s, rx: 19 * s, ry: 9 * s, fill: 'rgba(15, 10, 6, 0.36)' });
-          make('ellipse', { cx: xy.x, cy: xy.y + 7 * s, rx: 16.5 * s, ry: 8.5 * s, fill: PLAYERS_META[p].dark, stroke: '#ffffff', 'stroke-width': 1.4 });
-          make('path', { d: `M ${xy.x - 15 * s} ${xy.y + 7 * s} L ${xy.x - 7 * s} ${xy.y - 12 * s} L ${xy.x + 7 * s} ${xy.y - 12 * s} L ${xy.x + 15 * s} ${xy.y + 7 * s} Z`, fill: `url(#pawn-body-${p})` });
-          make('circle', { cx: xy.x, cy: xy.y - 16 * s, r: 11.5 * s, fill: `url(#pawn-head-${p})`, stroke: selectable ? '#ffffff' : 'rgba(255,255,255,0.88)', 'stroke-width': selectable ? 3.2 : 1.6 });
-          make('ellipse', { cx: xy.x - 3.6 * s, cy: xy.y - 20 * s, rx: 3.8 * s, ry: 2.3 * s, fill: 'rgba(255,255,255,0.72)' });
-          layer.appendChild(g);
+          const key = `${p}-${idx}`;
+          let e = tokenEls.get(key);
+          if (!e) {
+            e = createPawnEntry(layer, p, idx);
+            tokenEls.set(key, e);
+            e.shown = pos;
+            e.g.style.transition = 'none';
+            placePawn(e);
+            void e.g.getBoundingClientRect();
+            e.g.style.transition = '';
+          } else if (e.shown !== pos) {
+            const { path, glide } = pathBetween(p, e.shown, pos);
+            e.queue = path;
+            e.glide = glide;
+            runPawn(e);
+          } else if (!e.running) {
+            placePawn(e);
+          }
+
+          const sel = gameState.phase === 'move' && p === pTurn && p === myRole && legalMoves.includes(idx);
+          e.selectable = sel;
+          e.g.classList.toggle('pawn-selectable', sel);
+          e.g.style.pointerEvents = sel ? 'auto' : 'none';
+          e.halo.setAttribute('visibility', sel ? 'visible' : 'hidden');
+          e.ring.setAttribute('visibility', sel ? 'visible' : 'hidden');
+          e.hit.setAttribute('pointer-events', sel ? 'all' : 'none');
+          e.head.setAttribute('stroke-width', sel ? 3.2 : 1.6);
         });
       }
+      if (![...tokenEls.values()].some(x => x.running)) sortLayer();
     }
 
     function renderDice(val) {
@@ -1042,7 +1339,16 @@
     function renderAll() {
       if (!gameState) return;
       renderTokens();
-      renderDice(gameState.dice);
+      if (!diceAnimating) renderDice(gameState.dice);
+
+      // El dado también rueda en el dispositivo del otro jugador
+      const rid = gameState.rollId || 0;
+      if (lastSeenRollId === null) {
+        lastSeenRollId = rid;
+      } else if (rid !== lastSeenRollId) {
+        lastSeenRollId = rid;
+        if (rid > 0 && !isRolling && !diceAnimating) animateDice();
+      }
 
       const p = currentPlayer();
       const meta = PLAYERS_META[p];
@@ -1069,30 +1375,43 @@
       } else if (gameState.phase === 'move') {
         rollBtn.innerHTML = myTurn ? `<span>MUEVE ${gameState.stepsToMove}</span>` : '<span>MOVIENDO...</span>';
         if (gameState.bonusType) {
-          bonusBanner.textContent = gameState.bonusType === 'eat' ? '¡Bono +20 por comer! Elige ficha' : '¡Bono +10 por CASA! Elige ficha';
+          bonusBanner.textContent = gameState.bonusType === 'eat' ? '¡Bono +15 por comer! Elige ficha' : '¡Bono +7 por CASA! Elige ficha';
           bonusBanner.classList.remove('hidden');
         } else {
           bonusBanner.classList.add('hidden');
         }
+      } else {
+        rollBtn.innerHTML = '<span>PARTIDA TERMINADA</span>';
+        bonusBanner.classList.add('hidden');
       }
+
+      // Aviso cuando te toca y tienes la pestaña en segundo plano
+      if (lastPlayerSeen !== null && lastPlayerSeen !== p && myTurn && gameState.phase === 'roll' && document.hidden) {
+        document.title = '🎲 ¡Es tu turno! • Parchís';
+        if (navigator.vibrate) navigator.vibrate(120);
+      }
+      lastPlayerSeen = p;
 
       document.getElementById('streak-info').textContent = gameState.sixStreak > 0 ? `Racha de 6: ${gameState.sixStreak}/3` : '';
 
+      // Marcador: solo los jugadores que participan en la partida
       const scoreboard = document.getElementById('players-scoreboard');
-      scoreboard.innerHTML = ['green', 'purple', 'yellow', 'red'].map(pid => {
+      const order = ['green', 'purple', 'yellow', 'red'].filter(pid => gameState.activePlayers.includes(pid));
+      scoreboard.style.gridTemplateColumns = `repeat(${order.length}, minmax(0, 1fr))`;
+      scoreboard.innerHTML = order.map(pid => {
         const pm = PLAYERS_META[pid];
-        const activeInMode = gameState.activePlayers.includes(pid);
-        const goals = activeInMode ? gameState.tokens[pid].filter(t => t === 999).length : 0;
+        const goals = gameState.tokens[pid].filter(t => t === 999).length;
         const isCurrent = pid === p;
-        return `<div class="rounded-xl bg-gradient-to-b ${pm.scoreBg} px-1.5 py-1.5 text-center shadow-lg border ${isCurrent ? 'border-white ring-2 ring-white/50' : 'border-white/25'} ${activeInMode ? '' : 'opacity-35'}">
+        return `<div class="rounded-xl bg-gradient-to-b ${pm.scoreBg} px-1.5 py-1.5 text-center shadow-lg border ${isCurrent ? 'border-white ring-2 ring-white/50' : 'border-white/25'}">
           <div class="text-[9px] font-extrabold uppercase tracking-wider text-white/95 truncate">${pm.short}</div>
           <div class="text-base font-black text-white leading-tight">${goals}/4</div>
         </div>`;
       }).join('');
 
+      // Solo se muestra el aviso si es reciente (al entrar a la sala no reaparecen los viejos)
       if (gameState.toast && gameState.toast.id !== lastToastId) {
         lastToastId = gameState.toast.id;
-        showToast(gameState.toast.text, gameState.toast.color);
+        if (Math.abs(Date.now() - gameState.toast.id) < 15000) showToast(gameState.toast.text, gameState.toast.color);
       }
 
       const vModal = document.getElementById('victory-modal');
@@ -1136,7 +1455,7 @@
     function formatTime(ts) { return new Date(ts || Date.now()).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); }
     function escapeHtml(str) { return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s])); }
 
-    function renderChat(msgs) {
+    function renderChat(msgs, silent = false) {
       const box = document.getElementById('chat-messages');
       box.innerHTML = '';
       if (!msgs || msgs.length === 0) {
@@ -1162,39 +1481,64 @@
         });
         box.scrollTop = box.scrollHeight;
       }
-      if (!chatOpen && msgs.length > lastChatCount) {
-        unreadChat += msgs.length - lastChatCount;
-        const badge = document.getElementById('chat-unread-badge');
-        badge.textContent = unreadChat;
-        badge.classList.remove('hidden');
+
+      // Sin leer: solo mensajes nuevos del otro jugador (no el historial ni los propios)
+      const list = msgs || [];
+      if (!silent && !chatOpen) {
+        const fromOthers = list.slice(lastChatCount).filter(m => m.role !== myRole).length;
+        if (fromOthers > 0) {
+          unreadChat += fromOthers;
+          const badge = document.getElementById('chat-unread-badge');
+          badge.textContent = unreadChat;
+          badge.classList.remove('hidden');
+        }
       }
-      lastChatCount = msgs.length;
+      lastChatCount = list.length;
+    }
+
+    const PREF_KEY = 'parchis-fox26-prefs';
+    function loadPrefs() {
+      try { return JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function savePrefs() {
+      try { localStorage.setItem(PREF_KEY, JSON.stringify({ role: myRole, mode: selectedMode, room: roomCode })); } catch (e) { /* sin almacenamiento: no pasa nada */ }
+    }
+
+    function paintRoleButtons() {
+      document.querySelectorAll('.role-btn').forEach(b => {
+        const active = b.dataset.role === myRole;
+        b.className = active
+          ? (myRole === 'green' ? 'role-btn p-3.5 rounded-2xl border-2 border-emerald-400 bg-emerald-500/20 text-left transition active:scale-95' : 'role-btn p-3.5 rounded-2xl border-2 border-violet-400 bg-violet-500/20 text-left transition active:scale-95')
+          : 'role-btn p-3.5 rounded-2xl border-2 border-white/15 bg-white/5 text-left transition active:scale-95';
+      });
+    }
+
+    function paintModeButtons() {
+      document.querySelectorAll('.mode-btn').forEach(b => {
+        const active = Number(b.dataset.mode) === selectedMode;
+        b.className = active
+          ? 'mode-btn p-3 rounded-2xl border-2 border-amber-400 bg-amber-500/20 text-left transition active:scale-95'
+          : 'mode-btn p-3 rounded-2xl border-2 border-white/15 bg-white/5 text-left transition active:scale-95';
+      });
     }
 
     document.querySelectorAll('.role-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        myRole = btn.dataset.role;
-        document.querySelectorAll('.role-btn').forEach(b => {
-          const active = b.dataset.role === myRole;
-          b.className = active
-            ? (myRole === 'green' ? 'role-btn p-3.5 rounded-2xl border-2 border-emerald-400 bg-emerald-500/20 text-left transition active:scale-95' : 'role-btn p-3.5 rounded-2xl border-2 border-violet-400 bg-violet-500/20 text-left transition active:scale-95')
-            : 'role-btn p-3.5 rounded-2xl border-2 border-white/15 bg-white/5 text-left transition active:scale-95';
-        });
-      });
+      btn.addEventListener('click', () => { myRole = btn.dataset.role; paintRoleButtons(); });
+    });
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => { selectedMode = Number(btn.dataset.mode); paintModeButtons(); });
     });
 
-    document.querySelectorAll('.mode-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        selectedMode = Number(btn.dataset.mode);
-        document.querySelectorAll('.mode-btn').forEach(b => {
-          const active = Number(b.dataset.mode) === selectedMode;
-          b.className = active ? 'mode-btn p-3 rounded-2xl border-2 border-amber-400 bg-amber-500/20 text-left transition active:scale-95' : 'mode-btn p-3 rounded-2xl border-2 border-white/15 bg-white/5 text-left transition active:scale-95';
-        });
-      });
-    });
+    const prefs = loadPrefs();
+    if (prefs.role === 'green' || prefs.role === 'purple') myRole = prefs.role;
+    if (prefs.mode === 2 || prefs.mode === 4) selectedMode = prefs.mode;
+    if (typeof prefs.room === 'string' && prefs.room) document.getElementById('room-code-input').value = prefs.room;
+    paintRoleButtons();
+    paintModeButtons();
 
     document.getElementById('enter-room-btn').addEventListener('click', () => {
-      roomCode = document.getElementById('room-code-input').value.trim() || 'Fox26';
+      roomCode = document.getElementById('room-code-input').value.replace(/[\s\/\\]+/g, '') || 'Fox26';
+      savePrefs();
       localMessages = [];
       lastChatCount = 0;
       unreadChat = 0;
@@ -1202,19 +1546,63 @@
       document.getElementById('lobby-screen').classList.add('hidden');
       document.getElementById('game-screen').classList.remove('hidden');
       drawBoard();
-      renderChat(localMessages);
+      renderChat(localMessages, true);
       subscribeRoom();
     });
 
     document.getElementById('roll-btn').addEventListener('click', () => rollDice(false));
     document.getElementById('dice-tap-area').addEventListener('click', () => rollDice(false));
-    document.getElementById('new-game-btn').addEventListener('click', async () => { gameState = createInitialState(selectedMode); await pushState(); });
-    document.getElementById('victory-replay-btn').addEventListener('click', async () => { gameState = createInitialState(selectedMode); await pushState(); });
 
+    async function startNewGame(mode) {
+      clearTimeout(botTimer);
+      isRolling = false;
+      gameState = createInitialState(mode === 2 ? 2 : 4);
+      await pushState();
+    }
+
+    // Reiniciar pide confirmación (antes un toque accidental borraba la partida de los dos)
+    const restartModal = document.getElementById('restart-modal');
+    document.getElementById('new-game-btn').addEventListener('click', () => restartModal.classList.remove('hidden'));
+    document.getElementById('restart-cancel').addEventListener('click', () => restartModal.classList.add('hidden'));
+    restartModal.addEventListener('click', (e) => { if (e.target === restartModal) restartModal.classList.add('hidden'); });
+    restartModal.querySelectorAll('[data-restart-mode]').forEach(b => {
+      b.addEventListener('click', async () => {
+        restartModal.classList.add('hidden');
+        await startNewGame(Number(b.dataset.restartMode));
+      });
+    });
+    document.getElementById('victory-replay-btn').addEventListener('click', () => startNewGame(gameState ? gameState.mode : selectedMode));
+
+    const chatDrawer = document.getElementById('chat-drawer');
+    const chatBackdrop = document.getElementById('chat-backdrop');
+    function openChat() {
+      chatOpen = true;
+      unreadChat = 0;
+      document.getElementById('chat-unread-badge').classList.add('hidden');
+      chatDrawer.classList.remove('translate-y-full');
+      chatBackdrop.classList.remove('hidden');
+      document.getElementById('chat-messages').scrollTop = document.getElementById('chat-messages').scrollHeight;
+    }
+    function closeChat() {
+      chatOpen = false;
+      chatDrawer.classList.add('translate-y-full');
+      chatBackdrop.classList.add('hidden');
+    }
+    document.getElementById('chat-toggle-btn').addEventListener('click', openChat);
+    document.getElementById('chat-close-btn').addEventListener('click', closeChat);
+    chatBackdrop.addEventListener('click', closeChat);
+
+    // Al salir se cortan las suscripciones: antes los bots seguían jugando en segundo plano
     document.getElementById('leave-room-btn').addEventListener('click', () => {
       clearTimeout(botTimer);
-      chatOpen = false;
-      document.getElementById('chat-drawer').classList.add('translate-y-full');
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubChat) { unsubChat(); unsubChat = null; }
+      gameState = null;
+      isRolling = false;
+      tokenEls.clear();
+      closeChat();
+      document.getElementById('victory-modal').classList.add('hidden');
+      restartModal.classList.add('hidden');
       document.getElementById('game-screen').classList.add('hidden');
       document.getElementById('lobby-screen').classList.remove('hidden');
     });
@@ -1223,19 +1611,7 @@
       showToast(`Juegas como ${PLAYERS_META[myRole].name} ${PLAYERS_META[myRole].emoji}`, myRole);
     });
 
-    const chatDrawer = document.getElementById('chat-drawer');
-    document.getElementById('chat-toggle-btn').addEventListener('click', () => {
-      chatOpen = true;
-      unreadChat = 0;
-      document.getElementById('chat-unread-badge').classList.add('hidden');
-      chatDrawer.classList.remove('translate-y-full');
-      document.getElementById('chat-messages').scrollTop = document.getElementById('chat-messages').scrollHeight;
-    });
-
-    document.getElementById('chat-close-btn').addEventListener('click', () => {
-      chatOpen = false;
-      chatDrawer.classList.add('translate-y-full');
-    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = BASE_TITLE; });
 
     document.getElementById('chat-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1245,7 +1621,7 @@
       input.value = '';
       const msg = { clientId: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, role: myRole, text, ts: Date.now() };
       localMessages.push(msg);
-      renderChat(localMessages);
+      renderChat(localMessages, true);
       if (firebaseReady && user && db) {
         try {
           const chatRef = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${roomCode}_chat`);
