@@ -124,12 +124,42 @@ jobs:
           </resources>
           EOF
 
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-cap6-${{ hashFiles('android-app/android/build.gradle', 'android-app/android/app/build.gradle') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-cap6-
+
       - name: Build Debug APK
         if: inputs.release_type == 'debug'
         run: |
           cd android-app/android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle <<'EOF'
+          allprojects {
+            repositories {
+              maven { url "https://repo1.maven.org/maven2/" }
+            }
+          }
+          EOF
+
+          attempt=1
+          max_attempts=4
+          until ./gradlew assembleDebug --no-daemon --stacktrace; do
+            if [ "$attempt" -ge "$max_attempts" ]; then
+              echo "Falló assembleDebug tras $max_attempts intentos."
+              exit 1
+            fi
+            sleep_sec=$((attempt * 15))
+            echo "Reintentando assembleDebug en ${sleep_sec}s (intento $attempt/$max_attempts)..."
+            attempt=$((attempt + 1))
+            sleep "$sleep_sec"
+          done
 
       - name: Build Signed Release APK
         if: inputs.release_type == 'signed-release'
